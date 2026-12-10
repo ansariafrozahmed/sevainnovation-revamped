@@ -268,6 +268,167 @@ nav.main a.nav-cta {
   }
 }
 
+/* hero slider */
+.top-hero .hs-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.top-hero .hs-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.top-hero .hs-dots {
+  position: absolute;
+  left: 50%;
+  /* inside the first screen even though the desktop hero is taller than the viewport */
+  bottom: max(20px, calc(100% - 100svh + 28px));
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 6px 18px rgba(15, 26, 102, 0.12);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transform: translateX(-50%);
+}
+.top-hero .hs-link {
+  display: block;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+.top-hero .hs-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: width 0.35s ease;
+}
+.top-hero .hs-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 26, 102, 0.28);
+  transition:
+    width 0.35s ease,
+    background-color 0.2s ease;
+}
+.top-hero .hs-dot:hover::before {
+  background: rgba(15, 26, 102, 0.5);
+}
+.top-hero .hs-dot.is-active {
+  width: 44px;
+}
+.top-hero .hs-dot.is-active::before {
+  width: 30px;
+  background: rgba(15, 26, 102, 0.22);
+}
+/* the active dot fills over the 3 s while it plays */
+.top-hero .hs-dot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  width: 30px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: #0f1a66;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.top-hero .hs-dot.is-active::after {
+  transform: scaleX(1);
+}
+.top-hero.is-playing:not(.is-stopped) .hs-dot.is-active::after {
+  animation: hs-fill 3s linear both;
+}
+@keyframes hs-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.top-hero .hs-dot:focus-visible,
+.top-hero .hs-arrow:focus-visible {
+  outline: 2px solid #0f1a66;
+  outline-offset: 2px;
+}
+.top-hero .hs-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.86);
+  color: #0f1a66;
+  box-shadow: 0 8px 22px rgba(15, 26, 102, 0.16);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+.top-hero .hs-prev {
+  left: 24px;
+}
+.top-hero .hs-next {
+  right: 24px;
+}
+.top-hero:hover .hs-arrow,
+.top-hero .hs-arrow:focus-visible {
+  opacity: 1;
+}
+.top-hero .hs-arrow:hover {
+  background: #fff;
+  transform: scale(1.06);
+}
+.top-hero .hs-arrow:active {
+  transform: scale(0.96);
+}
+.top-hero .hs-arrow svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* touch screens swipe instead */
+@media (hover: none) {
+  .top-hero .hs-arrow {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-hero .hs-track {
+    transition: none;
+  }
+}
+
 /* ---------- Seva First Innovation Fest (below the hero, built from the poster) ---------- */
 .fest {
   position: relative;

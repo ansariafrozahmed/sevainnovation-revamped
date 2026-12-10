@@ -72,7 +72,7 @@
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
         />
-        <link rel="stylesheet" href="styles.css?v=20261212" />
+        <link rel="stylesheet" href="styles.css?v=20261218" />
         <link rel="stylesheet" href="seva-chat.css?v=20261213" />
       </head>
 
@@ -445,25 +445,83 @@
         </header>
 
         <main id="top">
+          <!-- Hero slider: the 3 banners in assets/banner/ (each slide has a desktop and a mobile image).
+               Auto-advances every 3 s in a loop and stops for good once the visitor taps, swipes, uses a dot/arrow or the arrow keys. -->
           <section
             class="top-hero"
+            data-slider
+            aria-roledescription="carousel"
             aria-label="Seva First Innovation Fest, Maharashtra Zone"
           >
-            <picture>
-              <source
-                media="(max-width: 767px)"
-                srcset="assets/newbannermobile.png"
-                width="1070"
-                height="1470"
-              />
-              <img
-                src="assets/newbanner.jpeg"
-                width="1586"
-                height="992"
-                fetchpriority="high"
-                alt="Seva First Innovation Fest, Maharashtra Zone: Innovate, Inspire, Transform, with Hon'ble Prime Minister Shri Narendra Modi"
-              />
-            </picture>
+            <div class="hs-track" aria-live="off">
+              <div class="hs-slide" role="group" aria-roledescription="slide" aria-label="1 of 3">
+                <picture>
+                  <source
+                    media="(max-width: 767px)"
+                    srcset="assets/banner/newbannermobile.png"
+                    width="1070"
+                    height="1470"
+                  />
+                  <img
+                    src="assets/banner/newbanner.jpeg"
+                    width="1586"
+                    height="834"
+                    fetchpriority="high"
+                    draggable="false"
+                    alt="Seva First Innovation Fest, Maharashtra Zone: Innovate, Inspire, Transform, with Hon'ble Prime Minister Shri Narendra Modi"
+                  />
+                </picture>
+              </div>
+              <div class="hs-slide" role="group" aria-roledescription="slide" aria-label="2 of 3">
+                <a
+                  class="hs-link"
+                  href="https://mysnap.sevainnovationchallenge.in/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  draggable="false"
+                >
+                  <picture>
+                    <source
+                      media="(max-width: 767px)"
+                      srcset="assets/banner/innovator-mobile.webp"
+                      width="1070"
+                      height="1470"
+                    />
+                    <img
+                      src="assets/banner/innovator-desktop.webp"
+                      width="1585"
+                      height="992"
+                      draggable="false"
+                      alt="I am an Innovator Challenge: use the 'I'm an Innovator' Instagram template, add your selfie and share it. Link to the challenge: mysnap.sevainnovationchallenge.in. Tag @sficmh on Instagram, with Hon'ble Prime Minister Shri Narendra Modi"
+                    />
+                  </picture>
+                </a>
+              </div>
+              <div class="hs-slide" role="group" aria-roledescription="slide" aria-label="3 of 3">
+                <picture>
+                  <source
+                    media="(max-width: 767px)"
+                    srcset="assets/banner/rewarding-impact-mobile.webp"
+                    width="1070"
+                    height="1470"
+                  />
+                  <img
+                    src="assets/banner/rewarding-impact-desktop.webp"
+                    width="1585"
+                    height="992"
+                    draggable="false"
+                    alt="Recognising Innovation. Rewarding Impact. ₹5 crore in potential work orders, 10 sectors, 50 awardees; selected innovators are eligible for work orders of up to ₹10 lakh each. Seva First Innovation Fest: where ideas get the opportunity to create real-world impact."
+                  />
+                </picture>
+              </div>
+            </div>
+            <button class="hs-arrow hs-prev" type="button" aria-label="Previous slide">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button class="hs-arrow hs-next" type="button" aria-label="Next slide">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <div class="hs-dots" role="group" aria-label="Choose slide"></div>
           </section>
 
           <section class="fest" id="about" aria-labelledby="fest-title">
@@ -5276,7 +5334,8 @@
           })();
         </script>
         <script src="header.js?v=20261210" defer></script>
-        <script src="seva-chat.js?v=20261214" defer></script>
+        <script src="hero-slider.js?v=20261218" defer></script>
+    <script src="seva-chat.js?v=20261216" defer></script>
       </body>
     </html>
   </body>
