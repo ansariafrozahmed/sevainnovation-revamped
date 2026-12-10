@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SFIC Application Helper</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: phone-first single chat column; on wide screens a step-tracker rail sits on the left of the chat. */
+:root{
+  --bg:#f7f3ec;          /* warm paper, biased toward saffron */
+  --surface:#ffffff;
+  --surface-2:#f0e9dd;
+  --fg:#1d2340;
+  --muted:#5e6478;
+  --line:#e2d9c8;
+  --accent:#d9731f;      /* saffron from the programme banner */
+  --accent-fg:#ffffff;
+  --navy:#1b2a5b;        /* form header navy */
+  --navy-fg:#ffffff;
+  --bot:#ffffff;
+  --user:#1b2a5b;
+  --user-fg:#ffffff;
+  --ok:#2e7d4f;
+  --warn:#b4541a;
+  --focus:#2f6fe4;
+  --font-body:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:"Inter","Noto Sans Devanagari",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181f;--surface:#1e222c;--surface-2:#272c38;--fg:#eae6dd;--muted:#a7a9b4;--line:#343a48;
+    --accent:#f08a3a;--accent-fg:#1a1208;--navy:#263a7a;--navy-fg:#f4f1ea;--bot:#1e222c;--user:#2d4190;--user-fg:#f4f1ea;
+    --ok:#5fc08a;--warn:#f0a06a;--focus:#7aa7ff;color-scheme:dark;
+  }
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{
+  --bg:#15181f;--surface:#1e222c;--surface-2:#272c38;--fg:#eae6dd;--muted:#a7a9b4;--line:#343a48;
+  --accent:#f08a3a;--accent-fg:#1a1208;--navy:#263a7a;--navy-fg:#f4f1ea;--bot:#1e222c;--user:#2d4190;--user-fg:#f4f1ea;
+  --ok:#5fc08a;--warn:#f0a06a;--focus:#7aa7ff;color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.5;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--navy)}
+*{box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--navy);color:var(--navy-fg)}
+header.top .in{max-width:1100px;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1}
+.brand .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.brand .eyebrow a{color:inherit;text-decoration:none}
+.brand .eyebrow a:hover{text-decoration:underline}
+.brand h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:clamp(20px,4vw,26px);line-height:1.15;text-wrap:balance}
+.lang{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:3px;border-radius:999px}
+.lang button{border:0;background:transparent;color:var(--navy-fg);padding:6px 12px;border-radius:999px;font-weight:500}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.theme{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--navy-fg);display:grid;place-items:center;padding:0}
+.theme:hover{background:rgba(255,255,255,.22)}
+
+main{flex:1;max-width:1100px;width:100%;margin:0 auto;padding-block:16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:900px){main{grid-template-columns:300px minmax(0,1fr);align-items:start}}
+
+/* Step tracker */
+aside.steps{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+aside.steps h2{margin:0 0 4px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+aside.steps p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+ol.tracker{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+ol.tracker li button{width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:7px 8px;border-radius:8px;display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:center;font-size:15px}
+ol.tracker li button:hover{background:var(--surface-2)}
+ol.tracker .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+ol.tracker li:not(.block) .tag{color:var(--muted)}
+ol.tracker .tag{display:block;font-size:12px;color:var(--warn);font-weight:500}
+.steps-toggle{display:none;width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:4px 0;font-weight:500;font-size:15px}
+.steps-toggle::after{content:" ▾";color:var(--muted)}
+aside.steps.open .steps-toggle::after{content:" ▴"}
+@media (max-width:899px){
+  aside.steps{order:2}
+  .steps-toggle{display:block}
+  aside.steps:not(.open) h2, aside.steps:not(.open) p, aside.steps:not(.open) ol.tracker{display:none}
+  aside.steps.open h2{display:none}
+}
+
+/* Chat */
+section.chat{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(78vh,820px)}
+.search{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:22px;padding:10px 16px;font:inherit}
+.search button{flex:none;width:42px;height:42px;border:0;background:var(--navy);color:var(--navy-fg);border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer}
+.search button.new{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.search button.new:hover{color:var(--fg)}
+.log{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;scroll-behavior:smooth}
+.msg{display:flex;gap:8px;max-width:100%}
+.msg.bot{justify-content:flex-start}
+.msg.user{justify-content:flex-end}
+.bubble{padding:10px 14px;border-radius:16px;max-width:min(680px,92%);min-width:0;overflow-wrap:anywhere}
+.bot .bubble{background:var(--bot);border:1px solid var(--line);border-top-left-radius:4px}
+.user .bubble{background:var(--user);color:var(--user-fg);border-top-right-radius:4px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;margin-top:2px}
+.bubble p{margin:0 0 6px}.bubble p:last-child{margin:0}
+.bubble ol,.bubble ul{margin:4px 0 6px;padding-left:20px}
+.bubble a{color:var(--accent);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:7px 12px;font-size:15px;text-align:left;line-height:1.3}
+.chip:hover{border-color:var(--accent)}
+.chip.menu{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center;border-radius:12px;padding:9px 12px;width:100%}
+.chip.menu .ic{font-size:18px;text-align:center}
+.chip.menu small{display:block;color:var(--muted);font-size:13px}
+@media (min-width:600px){.chips.grid{display:grid;grid-template-columns:1fr 1fr}}
+.chip.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:500}
+.chip.ghost{background:transparent}
+.help{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;margin-top:8px;background:var(--surface-2)}
+.help .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.help code{font-family:inherit;font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
+.copy{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:3px 10px;font-size:13px}
+.note{font-size:13px;color:var(--muted);margin-top:4px}
+.fb{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--muted)}
+.fb button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 12px;font-size:14px}
+.fb button.on{background:var(--navy);color:var(--navy-fg);border-color:var(--navy)}
+
+/* Chat history */
+aside.history{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;max-height:min(78vh,820px);overflow-y:auto}
+aside.history h2{margin:0 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+ol.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+ol.hist button{width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:8px 10px;border-radius:8px;display:block;font:inherit;cursor:pointer}
+ol.hist button:hover{background:var(--surface-2)}
+ol.hist button[aria-current="true"]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+ol.hist .t{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ol.hist .d{display:block;font-size:12px;color:var(--muted)}
+ol.hist .empty{font-size:14px;color:var(--muted);padding:4px 0}
+ol.hist li{display:flex;align-items:center;gap:2px}
+ol.hist li > button:first-child{flex:1;min-width:0}
+ol.hist button.del{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;color:var(--muted)}
+ol.hist button.del:hover,ol.hist button.del:focus-visible{color:var(--warn);background:var(--surface-2)}
+@media (max-width:899px){aside.history{order:3}}
+@media (min-width:900px) and (max-width:1199px){aside.history{grid-column:2}}
+@media (min-width:1200px){main{max-width:1400px;grid-template-columns:300px minmax(0,1fr) 260px}}
+footer.foot{font-size:13px;color:var(--muted);text-align:center;padding-block:10px 16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+footer.foot a{color:var(--accent)}
+</style>
+<script>try{var t=localStorage.getItem("sfic-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="brand">
+      <span class="eyebrow"><a href="index.html">← Seva First Innovation Challenge 2026 · Maharashtra Zone</a></span>
+      <h1 id="h-title">Application Helper</h1>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="mr" aria-pressed="false">मराठी</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+    <button type="button" class="theme" id="themeBtn" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <aside class="steps" aria-labelledby="steps-h">
+    <button type="button" class="steps-toggle" id="steps-sum" aria-expanded="false" aria-controls="tracker">Steps to submit</button>
+    <h2 id="steps-h">Steps to submit</h2>
+    <p id="steps-p">Tap a step to see its questions.</p>
+    <ol class="tracker" id="tracker"></ol>
+  </aside>
+
+  <section class="chat" aria-label="Chat">
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+    <form class="search" id="searchForm">
+      <label for="q" class="sr" hidden>Message</label>
+      <button type="button" id="newChat" class="new" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
+      <input id="q" type="text" autocomplete="off" enterkeyhint="send" placeholder="Type your problem, e.g. OTP not received">
+      <button type="submit" id="searchBtn" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6v6.6L15 12 3.4 13.8z"/></svg></button>
+    </form>
+  </section>
+
+  <aside class="history" aria-labelledby="hist-h">
+    <h2 id="hist-h">Chat history</h2>
+    <ol class="hist" id="histList"></ol>
+  </aside>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<script>
+/* ---------- Editable configuration ---------- */
+const CONFIG = {
+  deadline: { 
+    en:"30 November 2026 (extended for registered candidates).", 
+    mr:"३० नोव्हेंबर २०२६ (नोंदणीकृत उमेदवारांसाठी वाढवलेली).", 
+    hi:"30 नवंबर 2026 (पंजीकृत उम्मीदवारों के लिए बढ़ाई गई)।" 
+  },
+  helpline: "+91 91377 78135",
+  office: "022 3554 3099",
+  email: "support@sevainnovationchallenge.in",
+  site: "https://sevainnovationchallenge.in/",
+  portal: "https://www.register.sevainnovationchallenge.in/",
+  guidelines: "guidelines.html",
+  template: "assets/Seva-First-Innovation-Challenge-PPT-Template.pptx"
+};
+
+/* ---------- UI strings ---------- */
+const UI = {
+  en:{ title:"Application Helper", steps:"Steps to submit", stepsP:"Tap a step to see its questions.",
+    search:"Send", dark:"Dark mode", newChat:"New chat", hist:"Chat history", noHist:"No chats yet.", delChat:"Delete chat", delAsk:"Delete this chat? This cannot be undone.", ph:"Type your problem, e.g. OTP not received",
+    hello:"Namaskar! You have already registered. I will help you finish and submit your application. Where are you stuck?",
+    pick:"Pick a question, or type your problem below.",
+    helped:"Did this solve it?", yes:"Yes", no:"No",
+    thanks:"Great. Pick another topic or continue on the portal.",
+    sorry:"Sorry this did not help. Our helpdesk can solve it with you. Keep your registered email or mobile and a screenshot of the error ready.",
+    helpline:"Helpline", email:"Email", office:"MSInS office", copy:"Copy", copied:"Copied",
+    menu:"Main menu", back:"Back to topics", more:"More questions in this topic",
+    noRes:"I could not find that. Try another word (for example: Aadhaar, OTP, team, PPT, submit), or choose a topic below.",
+    found:"Here is what I found:", open:"Open portal", blocks:"compulsory step", helpTopic:"help topic",
+    foot:"Official portal: sevainnovationchallenge.in · Helpline +91 91377 78135 · support@sevainnovationchallenge.in" },
+  mr:{ title:"अर्ज मदतनीस", steps:"अर्ज सादर करण्याच्या पायऱ्या", stepsP:"पायरीवर टॅप करा आणि प्रश्न पाहा.",
+    search:"पाठवा", dark:"डार्क मोड", newChat:"नवीन संवाद", hist:"संवाद इतिहास", noHist:"अद्याप संवाद नाहीत.", delChat:"संवाद हटवा", delAsk:"हा संवाद हटवायचा? तो परत मिळणार नाही.", ph:"तुमची अडचण लिहा, उदा. OTP आला नाही",
+    hello:"नमस्कार! तुमची नोंदणी झाली आहे. आता अर्ज पूर्ण करून सादर करण्यासाठी मी मदत करतो. तुम्ही कुठे अडकला आहात?",
+    pick:"प्रश्न निवडा किंवा खाली तुमची अडचण लिहा.",
+    helped:"अडचण सुटली का?", yes:"हो", no:"नाही",
+    thanks:"छान! दुसरा विषय निवडा किंवा पोर्टलवर पुढे जा.",
+    sorry:"माफ करा, हे उपयोगी पडले नाही. हेल्पडेस्क तुम्हाला मदत करेल. नोंदणीकृत ईमेल/मोबाईल आणि एररचा स्क्रीनशॉट तयार ठेवा.",
+    helpline:"हेल्पलाइन", email:"ईमेल", office:"MSInS कार्यालय", copy:"कॉपी", copied:"कॉपी झाले",
+    menu:"मुख्य मेनू", back:"विषयांकडे परत", more:"या विषयातील आणखी प्रश्न",
+    noRes:"हे सापडले नाही. दुसरा शब्द वापरून पाहा (उदा. आधार, OTP, टीम, PPT, सबमिट) किंवा खालील विषय निवडा.",
+    found:"हे सापडले:", open:"पोर्टल उघडा", blocks:"याशिवाय सबमिट होत नाही", helpTopic:"मदत विषय",
+    foot:"अधिकृत पोर्टल: sevainnovationchallenge.in · हेल्पलाइन +91 91377 78135 · support@sevainnovationchallenge.in" },
+  hi:{ title:"आवेदन सहायक", steps:"आवेदन जमा करने के चरण", stepsP:"चरण पर टैप करें और प्रश्न देखें।",
+    search:"भेजें", dark:"डार्क मोड", newChat:"नई बातचीत", hist:"बातचीत का इतिहास", noHist:"अभी कोई बातचीत नहीं।", delChat:"बातचीत हटाएँ", delAsk:"यह बातचीत हटाएँ? इसे वापस नहीं लाया जा सकता।", ph:"अपनी समस्या लिखें, जैसे OTP नहीं आया",
+    hello:"नमस्कार! आपका पंजीकरण हो चुका है। अब आवेदन पूरा करके जमा करने में मैं मदद करूँगा। आप कहाँ अटके हैं?",
+    pick:"कोई प्रश्न चुनें या नीचे अपनी समस्या लिखें।",
+    helped:"क्या समस्या हल हुई?", yes:"हाँ", no:"नहीं",
+    thanks:"बहुत अच्छा! दूसरा विषय चुनें या पोर्टल पर आगे बढ़ें।",
+    sorry:"माफ़ कीजिए, यह काम नहीं आया। हेल्पडेस्क आपकी मदद करेगा। पंजीकृत ईमेल/मोबाइल और एरर का स्क्रीनशॉट तैयार रखें।",
+    helpline:"हेल्पलाइन", email:"ईमेल", office:"MSInS कार्यालय", copy:"कॉपी", copied:"कॉपी हो गया",
+    menu:"मुख्य मेनू", back:"विषयों पर वापस", more:"इस विषय के और प्रश्न",
+    noRes:"यह नहीं मिला। कोई दूसरा शब्द आज़माएँ (जैसे आधार, OTP, टीम, PPT, सबमिट) या नीचे से विषय चुनें।",
+    found:"यह मिला:", open:"पोर्टल खोलें", blocks:"इसके बिना सबमिट नहीं होता", helpTopic:"सहायता विषय",
+    foot:"आधिकारिक पोर्टल: sevainnovationchallenge.in · हेल्पलाइन +91 91377 78135 · support@sevainnovationchallenge.in" }
+};
+
+/* ---------- Step tracker (portal order) ---------- */
+const STEPS = [
+  {id:"login", block:true,  t:["Log in (email + OTP)","लॉगिन (ईमेल + OTP)","लॉगिन (ईमेल + OTP)"]},
+  {id:"aadhaar", block:true, t:["Verify Aadhaar","आधार पडताळणी","आधार सत्यापन"]},
+  {id:"category", block:true,t:["Select category, sector, sub-theme","श्रेणी, क्षेत्र, उप-विषय निवडा","श्रेणी, क्षेत्र, उप-विषय चुनें"]},
+  {id:"regdetails", block:true,t:["Registration tab: DOB, address, PIN","नोंदणी टॅब: जन्मतारीख, पत्ता, PIN","पंजीकरण टैब: जन्मतिथि, पता, PIN"]},
+  {id:"applicant", block:true,t:["Applicant details tab","अर्जदार तपशील टॅब","आवेदक विवरण टैब"]},
+  {id:"documents", block:true,t:["Upload identity proof","ओळखपत्र अपलोड","पहचान पत्र अपलोड"]},
+  {id:"team", block:true,    t:["Create team (size 1 if alone)","टीम तयार करा (एकटे असाल तर आकार १)","टीम बनाएँ (अकेले हों तो आकार 1)"]},
+  {id:"proposal", block:true,t:["About the Proposal","प्रस्तावाबद्दल","प्रस्ताव के बारे में"]},
+  {id:"ppt", block:true,     t:["Upload 6-slide presentation","६ स्लाइड सादरीकरण अपलोड","6 स्लाइड प्रेज़ेंटेशन अपलोड"]},
+  {id:"submit", block:true,  t:["Consent, conflict question, Submit","संमती, हितसंबंध प्रश्न, सबमिट","सहमति, हितसंबंध प्रश्न, सबमिट"]},
+  {id:"eligibility", block:false,t:["Eligibility doubts","पात्रतेबाबत शंका","पात्रता संबंधी शंकाएँ"]},
+  {id:"help", block:false,   t:["Talk to a human","माणसाशी बोला","किसी व्यक्ति से बात करें"]}
+];
+
+/* ---------- Topics and questions. Each q/a is [English, Marathi, Hindi]. kw = extra search keywords. ---------- */
+const H = CONFIG;
+const TOPICS = [
+{ id:"login", ic:"🔑", t:["I can't log in","लॉगिन होत नाही","लॉगिन नहीं हो रहा"], d:["Email OTP, registered email, browser","ईमेल OTP, नोंदणीकृत ईमेल, ब्राउझर","ईमेल OTP, पंजीकृत ईमेल, ब्राउज़र"], qs:[
+ {kw:"continue resume dashboard", q:["I registered earlier. How do I continue my application?","मी आधी नोंदणी केली आहे. अर्ज पुढे कसा भरू?","मैंने पहले पंजीकरण किया था। आवेदन आगे कैसे भरूँ?"],
+  a:[`Go to <a href="${H.portal}" target="_blank" rel="noopener">the portal</a> → click <b>Login</b> → enter the email you registered with → enter the OTP sent to that email. Your dashboard opens where you left off.`,
+     `<a href="${H.portal}" target="_blank" rel="noopener">पोर्टल</a> उघडा → <b>Login</b> वर क्लिक करा → नोंदणीचा ईमेल टाका → त्या ईमेलवर आलेला OTP टाका. तुमचा डॅशबोर्ड उघडेल आणि तुम्ही जिथे थांबला होतात तिथून पुढे भरता येईल.`,
+     `<a href="${H.portal}" target="_blank" rel="noopener">पोर्टल</a> खोलें → <b>Login</b> पर क्लिक करें → पंजीकरण वाला ईमेल डालें → उस ईमेल पर आया OTP डालें। आपका डैशबोर्ड खुलेगा और जहाँ रुके थे वहीं से आगे भर सकेंगे।`]},
+ {kw:"registration closed cannot apply", q:["The portal says “Registration Closed”. Can I still apply?","पोर्टलवर “Registration Closed” दिसते. मी अजून अर्ज करू शकतो का?","पोर्टल पर “Registration Closed” दिख रहा है। क्या मैं अब भी आवेदन कर सकता हूँ?"],
+  a:["Yes, if you registered earlier. Only <b>new</b> registrations are closed, so click the <b>Login</b> button on that same screen and complete your application.",
+     "आधी नोंदणी केली असेल तर हो. फक्त <b>नवीन</b> नोंदणी बंद आहे, त्यामुळे त्याच स्क्रीनवरील <b>Login</b> बटण दाबा आणि अर्ज पूर्ण करा.",
+     "अगर आपने पहले पंजीकरण किया है तो हाँ। केवल <b>नया</b> पंजीकरण बंद है, इसलिए उसी स्क्रीन पर <b>Login</b> बटन दबाएँ और आवेदन पूरा करें।"]},
+ {kw:"forgot email which email", q:["I don't remember which email I registered with.","मी कोणत्या ईमेलने नोंदणी केली ते आठवत नाही.","मुझे याद नहीं कि किस ईमेल से पंजीकरण किया था।"],
+  a:[`Search your inboxes for “Seva First Innovation Challenge”; the registration OTP mail came from the portal. If you still cannot find it, contact the helpdesk with your mobile number: <b>${H.helpline}</b> or <b>${H.email}</b>.`,
+     `तुमच्या ईमेल इनबॉक्समध्ये “Seva First Innovation Challenge” शोधा; नोंदणीचा OTP मेल पोर्टलकडून आला असेल. तरीही सापडले नाही तर मोबाईल नंबरसह हेल्पडेस्कला संपर्क करा: <b>${H.helpline}</b> किंवा <b>${H.email}</b>.`,
+     `अपने ईमेल इनबॉक्स में “Seva First Innovation Challenge” खोजें; पंजीकरण का OTP मेल पोर्टल से आया होगा। फिर भी न मिले तो मोबाइल नंबर के साथ हेल्पडेस्क से संपर्क करें: <b>${H.helpline}</b> या <b>${H.email}</b>.`]},
+ {kw:"otp email not received spam", q:["I am not receiving the login OTP on email.","लॉगिन OTP ईमेलवर येत नाही.","लॉगिन OTP ईमेल पर नहीं आ रहा।"],
+  a:["Wait 30 to 60 seconds. Check <b>Spam</b> and <b>Promotions</b> folders. Make sure you typed the exact registered email, then click Resend OTP. Do not click Resend many times quickly.",
+     "३० ते ६० सेकंद थांबा. <b>Spam</b> आणि <b>Promotions</b> फोल्डर तपासा. नोंदणीचा ईमेल अचूक टाइप केला आहे का ते पाहा, मग Resend OTP दाबा. Resend पटापट अनेकदा दाबू नका.",
+     "30 से 60 सेकंड रुकें। <b>Spam</b> और <b>Promotions</b> फ़ोल्डर देखें। पंजीकृत ईमेल सही टाइप किया है यह जाँचें, फिर Resend OTP दबाएँ। Resend को जल्दी-जल्दी कई बार न दबाएँ।"]},
+ {kw:"mobile login phone number", q:["Can I log in with my mobile number instead of email?","ईमेलऐवजी मोबाईल नंबरने लॉगिन करता येईल का?","क्या ईमेल की जगह मोबाइल नंबर से लॉगिन कर सकता हूँ?"],
+  a:["No. Login works only with the registered <b>email</b> and the OTP sent to it.","नाही. लॉगिन फक्त नोंदणीकृत <b>ईमेल</b> आणि त्यावर आलेल्या OTP नेच होते.","नहीं। लॉगिन केवल पंजीकृत <b>ईमेल</b> और उस पर आए OTP से ही होता है।"]},
+ {kw:"phone mobile browser complete", q:["Can I complete the application on my phone?","मोबाईलवरून अर्ज पूर्ण करता येईल का?","क्या मोबाइल से आवेदन पूरा कर सकता हूँ?"],
+  a:["Yes. Use Chrome or Safari on your phone. Uploading the presentation is easier on a laptop, but it also works from a phone if the file is saved on it.",
+     "हो. मोबाईलवर Chrome किंवा Safari वापरा. सादरीकरण अपलोड लॅपटॉपवर सोपे आहे, पण फाइल मोबाईलमध्ये सेव्ह असेल तर मोबाईलवरूनही होते.",
+     "हाँ। मोबाइल पर Chrome या Safari इस्तेमाल करें। प्रेज़ेंटेशन अपलोड लैपटॉप पर आसान है, पर फ़ाइल मोबाइल में सेव हो तो मोबाइल से भी हो जाता है।"]},
+ {kw:"slow loading browser page error", q:["The page is not loading or is very slow.","पेज लोड होत नाही किंवा खूप हळू आहे.","पेज लोड नहीं हो रहा या बहुत धीमा है।"],
+  a:["If a form is open, save your work first. Then refresh the page, check your internet, and use an updated Chrome, Edge, Safari or Firefox. Clear the browser cache or try another device.",
+     "फॉर्म उघडा असेल तर आधी काम सेव्ह करा. मग पेज रिफ्रेश करा, इंटरनेट तपासा आणि अपडेटेड Chrome, Edge, Safari किंवा Firefox वापरा. ब्राउझर कॅशे साफ करा किंवा दुसरे डिव्हाइस वापरून पाहा.",
+     "फ़ॉर्म खुला हो तो पहले काम सेव करें। फिर पेज रिफ्रेश करें, इंटरनेट जाँचें और अपडेटेड Chrome, Edge, Safari या Firefox इस्तेमाल करें। ब्राउज़र कैश साफ़ करें या दूसरा डिवाइस आज़माएँ।"]},
+ {kw:"two accounts duplicate registered twice", q:["I registered twice with different emails. Which one should I use?","मी दोन वेगवेगळ्या ईमेलने दोनदा नोंदणी केली. कोणती वापरू?","मैंने दो अलग ईमेल से दो बार पंजीकरण किया। कौन-सा इस्तेमाल करूँ?"],
+  a:["Use only <b>one</b> account, preferably the one where Aadhaar is already verified. Leave the other account empty. One application per person, mobile and email; duplicates are disqualified.",
+     "फक्त <b>एकच</b> खाते वापरा, शक्यतो ज्यात आधार पडताळणी झाली आहे ते. दुसरे खाते रिकामे ठेवा. एका व्यक्ती, मोबाईल आणि ईमेलसाठी एकच अर्ज; दुहेरी अर्ज बाद होतात.",
+     "केवल <b>एक</b> खाता इस्तेमाल करें, बेहतर वह जिसमें आधार सत्यापित है। दूसरा खाता खाली छोड़ दें। एक व्यक्ति, मोबाइल और ईमेल पर एक ही आवेदन; दोहरे आवेदन रद्द होते हैं।"]}
+]},
+
+{ id:"aadhaar", ic:"🪪", t:["Aadhaar verification problem","आधार पडताळणीची अडचण","आधार सत्यापन की समस्या"], d:["Most common blocker. OTP goes to Aadhaar-linked mobile","सर्वात मोठी अडचण. OTP आधार-लिंक मोबाईलवर जातो","सबसे बड़ी रुकावट। OTP आधार-लिंक मोबाइल पर जाता है"], qs:[
+ {kw:"not verified verify now notice", q:["Why does the portal keep showing “Aadhaar not verified – Verify now”?","पोर्टलवर सतत “Aadhaar not verified – Verify now” का दिसते?","पोर्टल पर बार-बार “Aadhaar not verified – Verify now” क्यों दिखता है?"],
+  a:["Aadhaar verification is <b>mandatory</b>. You cannot submit until it is done. Click the notice → enter your 12-digit Aadhaar → <b>Send OTP</b> → enter the OTP → <b>Verify</b>. A green “Aadhaar Verified” mark appears when done.",
+     "आधार पडताळणी <b>अनिवार्य</b> आहे. ती झाल्याशिवाय अर्ज सबमिट होत नाही. सूचनेवर क्लिक करा → १२ अंकी आधार टाका → <b>Send OTP</b> → OTP टाका → <b>Verify</b>. झाल्यावर हिरवी “Aadhaar Verified” खूण दिसते.",
+     "आधार सत्यापन <b>अनिवार्य</b> है। इसके बिना आवेदन जमा नहीं होता। सूचना पर क्लिक करें → 12 अंकों का आधार डालें → <b>Send OTP</b> → OTP डालें → <b>Verify</b>। हो जाने पर हरा “Aadhaar Verified” निशान दिखता है।"]},
+ {kw:"aadhaar otp not received linked mobile", q:["I entered my Aadhaar but the OTP never comes.","आधार टाकला पण OTP येतच नाही.","आधार डाला पर OTP आता ही नहीं।"],
+  a:["The Aadhaar OTP goes to the <b>mobile number linked with your Aadhaar</b>, which may be a different phone (often a parent's). Check that phone. Wait 30 to 60 seconds before pressing Resend.",
+     "आधारचा OTP <b>आधारशी लिंक असलेल्या मोबाईल नंबरवर</b> जातो, जो वेगळा फोन असू शकतो (अनेकदा पालकांचा). तो फोन तपासा. Resend दाबण्यापूर्वी ३० ते ६० सेकंद थांबा.",
+     "आधार का OTP <b>आधार से लिंक मोबाइल नंबर</b> पर जाता है, जो अलग फ़ोन हो सकता है (अक्सर माता-पिता का)। वह फ़ोन देखें। Resend दबाने से पहले 30 से 60 सेकंड रुकें।"]},
+ {kw:"aadhaar mobile not linked old number update seva kendra", q:["My Aadhaar is not linked to any mobile, or the linked number is old.","माझे आधार कोणत्याही मोबाईलशी लिंक नाही, किंवा लिंक नंबर जुना आहे.","मेरा आधार किसी मोबाइल से लिंक नहीं है, या लिंक नंबर पुराना है।"],
+  a:[`Then UIDAI cannot deliver the OTP. Update your mobile at the nearest <b>Aadhaar Seva Kendra</b> (it takes a few days), then verify on the portal. If the deadline is close, call the helpdesk <b>${H.helpline}</b> immediately.`,
+     `मग UIDAI कडून OTP येऊ शकत नाही. जवळच्या <b>आधार सेवा केंद्रात</b> मोबाईल अपडेट करा (काही दिवस लागतात), मग पोर्टलवर पडताळणी करा. अंतिम तारीख जवळ असेल तर लगेच हेल्पडेस्क <b>${H.helpline}</b> ला फोन करा.`,
+     `तब UIDAI से OTP नहीं आ सकता। नज़दीकी <b>आधार सेवा केंद्र</b> पर मोबाइल अपडेट कराएँ (कुछ दिन लगते हैं), फिर पोर्टल पर सत्यापन करें। अंतिम तारीख नज़दीक हो तो तुरंत हेल्पडेस्क <b>${H.helpline}</b> पर कॉल करें।`]},
+ {kw:"invalid aadhaar number error", q:["It says “Invalid Aadhaar number”.","“Invalid Aadhaar number” असे दाखवते.","“Invalid Aadhaar number” दिखा रहा है।"],
+  a:["Enter only the 12 digits, with no spaces or dashes. Check each digit against your Aadhaar card. Do not enter a Virtual ID or enrolment number.",
+     "फक्त १२ अंक टाका, स्पेस किंवा डॅश नको. आधार कार्डवरून प्रत्येक अंक तपासा. Virtual ID किंवा आधार नावनोंदणी क्रमांक (Enrolment ID) टाकू नका.",
+     "केवल 12 अंक डालें, बिना स्पेस या डैश के। आधार कार्ड से हर अंक मिलाएँ। Virtual ID या नामांकन संख्या न डालें।"]},
+ {kw:"otp expired too many attempts", q:["OTP expired or “too many attempts”.","OTP एक्सपायर झाला किंवा “too many attempts” दाखवते.","OTP एक्सपायर हो गया या “too many attempts” दिखा रहा है।"],
+  a:["Wait 10 to 15 minutes and try once more. Enter the OTP within its validity time. Do not press Send OTP repeatedly.",
+     "१० ते १५ मिनिटे थांबा आणि पुन्हा एकदा प्रयत्न करा. OTP वैध वेळेतच टाका. Send OTP सारखे दाबू नका.",
+     "10 से 15 मिनट रुकें और एक बार फिर कोशिश करें। OTP उसकी वैधता अवधि के भीतर ही डालें। Send OTP बार-बार न दबाएँ।"]},
+ {kw:"pan voter passport instead of aadhaar", q:["Can I use PAN, Voter ID or Passport instead of Aadhaar?","आधारऐवजी PAN, मतदार ओळखपत्र किंवा पासपोर्ट वापरता येईल का?","क्या आधार की जगह PAN, वोटर ID या पासपोर्ट इस्तेमाल कर सकता हूँ?"],
+  a:["No. Aadhaar OTP verification is compulsory for the applicant who submits. Other IDs are accepted only as the uploaded identity-proof document.",
+     "नाही. अर्ज सबमिट करणाऱ्या अर्जदारासाठी आधार OTP पडताळणी अनिवार्य आहे. इतर ओळखपत्रे फक्त ओळखीचा पुरावा म्हणून अपलोड करण्यासाठी चालतात.",
+     "नहीं। आवेदन जमा करने वाले आवेदक के लिए आधार OTP सत्यापन अनिवार्य है। अन्य पहचान पत्र केवल अपलोड किए जाने वाले पहचान-प्रमाण दस्तावेज़ के रूप में मान्य हैं।"]},
+ {kw:"skip aadhaar later", q:["Can I skip Aadhaar verification and do it later?","आधार पडताळणी सोडून नंतर करू शकतो का?","क्या आधार सत्यापन छोड़कर बाद में कर सकता हूँ?"],
+  a:["You can fill the form, but the final Submit stays blocked until Aadhaar is verified. Do it first so you are not stuck at the end.",
+     "फॉर्म भरता येईल, पण आधार पडताळणी होईपर्यंत अंतिम Submit बंद राहते. शेवटी अडकू नये म्हणून ती आधी करा.",
+     "फ़ॉर्म भर सकते हैं, पर आधार सत्यापन होने तक अंतिम Submit बंद रहता है। अंत में अटकने से बचने के लिए इसे पहले करें।"]},
+ {kw:"name wrong spelling edit", q:["My name on the portal is wrong or spelled differently.","पोर्टलवर माझे नाव चुकीचे किंवा वेगळ्या स्पेलिंगने दिसते.","पोर्टल पर मेरा नाम गलत या अलग स्पेलिंग में दिख रहा है।"],
+  a:["The name comes from Aadhaar and cannot be edited on the portal. Small spelling differences from college records are fine. If the Aadhaar name itself is wrong, contact the helpdesk before submitting.",
+     "नाव आधारवरून येते आणि पोर्टलवर बदलता येत नाही. कॉलेज रेकॉर्डपेक्षा थोडे स्पेलिंग वेगळे असले तरी चालते. आधारमधील नावच चुकीचे असेल तर सबमिट करण्यापूर्वी हेल्पडेस्कला संपर्क करा.",
+     "नाम आधार से आता है और पोर्टल पर बदला नहीं जा सकता। कॉलेज रिकॉर्ड से थोड़ा स्पेलिंग अलग हो तो चलता है। आधार में ही नाम गलत हो तो जमा करने से पहले हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"safe security share otp fraud", q:["Is it safe to enter my Aadhaar here?","इथे आधार टाकणे सुरक्षित आहे का?","क्या यहाँ आधार डालना सुरक्षित है?"],
+  a:["The portal is run by the Government of Maharashtra and uses UIDAI OTP. Never share your OTP with anyone. Portal staff and the helpdesk will never ask for your OTP or password.",
+     "हे पोर्टल महाराष्ट्र शासन चालवते आणि UIDAI OTP वापरते. OTP कोणालाही सांगू नका. पोर्टल कर्मचारी किंवा हेल्पडेस्क कधीही OTP किंवा पासवर्ड मागत नाहीत.",
+     "यह पोर्टल महाराष्ट्र सरकार चलाती है और UIDAI OTP इस्तेमाल करता है। OTP किसी को न बताएँ। पोर्टल कर्मचारी या हेल्पडेस्क कभी OTP या पासवर्ड नहीं माँगते।"]},
+ {kw:"team member aadhaar verify", q:["I am a team member, not the lead. Do I also verify Aadhaar?","मी टीम सदस्य आहे, लीड नाही. मलाही आधार पडताळणी करावी लागेल का?","मैं टीम सदस्य हूँ, लीड नहीं। क्या मुझे भी आधार सत्यापन करना होगा?"],
+  a:["No. Only the account that submits the application (the team lead) needs Aadhaar verification on the portal.",
+     "नाही. फक्त अर्ज सबमिट करणाऱ्या खात्याला (टीम लीड) पोर्टलवर आधार पडताळणी लागते.",
+     "नहीं। केवल आवेदन जमा करने वाले खाते (टीम लीड) को पोर्टल पर आधार सत्यापन चाहिए।"]}
+]},
+
+{ id:"category", ic:"🗂️", t:["Category, sector, sub-theme","श्रेणी, क्षेत्र, उप-विषय","श्रेणी, क्षेत्र, उप-विषय"], d:["Student vs others, 10 sectors, one idea one sector","विद्यार्थी की इतर, १० क्षेत्रे, एक कल्पना एक क्षेत्र","विद्यार्थी या अन्य, 10 क्षेत्र, एक विचार एक क्षेत्र"], qs:[
+ {kw:"participant category applicant type difference", q:["What is the difference between “Participant Category” and “Applicant type”?","“Participant Category” आणि “Applicant type” मध्ये काय फरक?","“Participant Category” और “Applicant type” में क्या अंतर है?"],
+  a:["Participant Category was chosen at registration. Applicant type is asked again inside the form and should match it: Individual innovator / Student / Startup / Company / Other institution. Choose <b>Student</b> if you are currently enrolled anywhere (school, ITI, diploma, college).",
+     "Participant Category नोंदणीच्या वेळी निवडली होती. Applicant type फॉर्ममध्ये पुन्हा विचारला जातो आणि तो Participant Category शी जुळला पाहिजे: Individual innovator / Student / Startup / Company / Other institution. तुम्ही कुठेही शिकत असाल (शाळा, ITI, डिप्लोमा, कॉलेज) तर <b>Student</b> निवडा.",
+     "Participant Category पंजीकरण के समय चुनी गई थी। Applicant type फ़ॉर्म में फिर पूछा जाता है और उससे मेल खाना चाहिए: Individual innovator / Student / Startup / Company / Other institution। आप कहीं भी पढ़ रहे हों (स्कूल, ITI, डिप्लोमा, कॉलेज) तो <b>Student</b> चुनें।"]},
+ {kw:"iti student category trainee", q:["I am an ITI student or trainee. Which category do I choose?","मी ITI विद्यार्थी/प्रशिक्षणार्थी आहे. कोणती श्रेणी निवडू?","मैं ITI छात्र/प्रशिक्षु हूँ। कौन-सी श्रेणी चुनूँ?"],
+  a:["<b>Student</b>. If you are applying with classmates, answer <b>Yes</b> to “Are you applying as a team?”.",
+     "<b>Student</b>. वर्गमित्रांसोबत अर्ज करत असाल तर “Are you applying as a team?” ला <b>Yes</b> द्या.",
+     "<b>Student</b>। सहपाठियों के साथ आवेदन कर रहे हों तो “Are you applying as a team?” में <b>Yes</b> चुनें।"]},
+ {kw:"wrong category change", q:["I selected the wrong category at registration. Can I change it?","नोंदणीत चुकीची श्रेणी निवडली. बदलता येईल का?","पंजीकरण में गलत श्रेणी चुन ली। क्या बदल सकता हूँ?"],
+  a:["Applicant type can be changed inside the form any time before you click Submit. If the dropdown is locked, contact the helpdesk.",
+     "फॉर्ममध्ये Submit करण्यापूर्वी कधीही Applicant type बदलता येतो. ड्रॉपडाउन लॉक असेल तर हेल्पडेस्कला संपर्क करा.",
+     "फ़ॉर्म में Submit से पहले कभी भी Applicant type बदला जा सकता है। ड्रॉपडाउन लॉक हो तो हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"which sector two sectors list", q:["Which sector should I pick? My idea fits two sectors.","कोणते क्षेत्र निवडू? माझी कल्पना दोन क्षेत्रांत बसते.","कौन-सा क्षेत्र चुनूँ? मेरा विचार दो क्षेत्रों में आता है।"],
+  a:["Pick the <b>one</b> sector closest to the main problem you solve. The same idea cannot go under two sectors. Sectors: Agriculture · Law and Order · Women and Child · Urban Development · Health and Medical · Defence · Sustainability · Infrastructure and Mobility · Emerging Technologies · Education and Employability · Others.",
+     "तुम्ही सोडवत असलेल्या मुख्य समस्येच्या सर्वात जवळचे <b>एकच</b> क्षेत्र निवडा. एकच कल्पना दोन क्षेत्रांत देता येत नाही. क्षेत्रे: Agriculture (कृषी) · Law and Order (कायदा व सुव्यवस्था) · Women and Child (महिला व बाल) · Urban Development (नगर विकास) · Health and Medical (आरोग्य व वैद्यकीय) · Defence (संरक्षण) · Sustainability (शाश्वतता) · Infrastructure and Mobility (पायाभूत सुविधा व वाहतूक) · Emerging Technologies (उदयोन्मुख तंत्रज्ञान) · Education and Employability (शिक्षण व रोजगारक्षमता) · Others (इतर).",
+     "जिस मुख्य समस्या को आप हल करते हैं उसके सबसे करीब <b>एक</b> क्षेत्र चुनें। एक ही विचार दो क्षेत्रों में नहीं दिया जा सकता। क्षेत्र: Agriculture (कृषि) · Law and Order (कानून-व्यवस्था) · Women and Child (महिला एवं बाल) · Urban Development (शहरी विकास) · Health and Medical (स्वास्थ्य एवं चिकित्सा) · Defence (रक्षा) · Sustainability (सततता) · Infrastructure and Mobility (अवसंरचना एवं परिवहन) · Emerging Technologies (उभरती तकनीक) · Education and Employability (शिक्षा एवं रोज़गार-योग्यता) · Others (अन्य)।"]},
+ {kw:"sub theme sub sector problem statement not in list", q:["What is a sub-theme? My problem is not in the list.","उप-विषय म्हणजे काय? माझी समस्या यादीत नाही.","उप-विषय क्या है? मेरी समस्या सूची में नहीं है।"],
+  a:["Each sector has 5 approved sub-themes (problem statements). Choose the closest one; you cannot type your own. Describe your exact problem later in “Your understanding of the problem”.",
+     "प्रत्येक क्षेत्रात ५ मान्य उप-विषय (समस्या विधाने) आहेत. सर्वात जवळचा निवडा; स्वतःचा टाइप करता येत नाही. तुमची नेमकी समस्या नंतर “Your understanding of the problem” मध्ये लिहा.",
+     "हर क्षेत्र में 5 स्वीकृत उप-विषय (समस्या कथन) हैं। सबसे करीबी चुनें; अपना टाइप नहीं कर सकते। अपनी सटीक समस्या बाद में “Your understanding of the problem” में लिखें।"]},
+ {kw:"change sector later", q:["Can I change the sector or sub-theme later?","क्षेत्र किंवा उप-विषय नंतर बदलता येईल का?","क्या क्षेत्र या उप-विषय बाद में बदल सकता हूँ?"],
+  a:["Yes, any time before you click the final Submit.","हो, अंतिम Submit करण्यापूर्वी कधीही.","हाँ, अंतिम Submit से पहले कभी भी।"]}
+]},
+
+{ id:"regdetails", ic:"📝", t:["Registration tab: DOB, address, PIN","नोंदणी टॅब: जन्मतारीख, पत्ता, PIN","पंजीकरण टैब: जन्मतिथि, पता, PIN"], d:["Greyed fields, date errors, address format","ग्रे फील्ड, तारखेच्या चुका, पत्त्याचे स्वरूप","ग्रे फ़ील्ड, तारीख की त्रुटि, पते का प्रारूप"], qs:[
+ {kw:"date of birth rejected out of range dob", q:["Date of birth is rejected or “out of range”.","जन्मतारीख नाकारली जाते किंवा “out of range” दाखवते.","जन्मतिथि अस्वीकार हो रही है या “out of range” दिखता है।"],
+  a:["Enter your real date of birth in the format shown in the field, or use the calendar icon. Check whether the day or the month comes first so you do not swap them. Below-18 applicants are allowed; they just need parent consent later.",
+     "फील्डमध्ये दाखवलेल्या स्वरूपात खरी जन्मतारीख टाका किंवा कॅलेंडर चिन्ह वापरा. आधी दिवस येतो की महिना ते पाहा, म्हणजे दोन्ही उलटे होणार नाहीत. १८ वर्षांखालील अर्जदार चालतात; नंतर फक्त पालकांची संमती लागते.",
+     "फ़ील्ड में दिखाए गए प्रारूप में सही जन्मतिथि डालें या कैलेंडर आइकन इस्तेमाल करें। पहले दिन आता है या महीना, यह देख लें ताकि दोनों उलटे न हों। 18 से कम उम्र के आवेदक मान्य हैं; बाद में बस अभिभावक की सहमति चाहिए।"]},
+ {kw:"greyed out cannot edit name email mobile", q:["Name, email and mobile are greyed out. How do I edit them?","नाव, ईमेल, मोबाईल ग्रे दिसतात. ते कसे बदलू?","नाम, ईमेल, मोबाइल ग्रे दिख रहे हैं। इन्हें कैसे बदलूँ?"],
+  a:["They come from registration and Aadhaar and cannot be edited by you. Only the helpdesk can correct them. Everything else on the tab, except State and District, you can edit.",
+     "ते नोंदणी आणि आधारवरून येतात आणि तुम्हाला बदलता येत नाहीत. फक्त हेल्पडेस्क दुरुस्त करू शकते. राज्य आणि जिल्हा सोडून टॅबवरील बाकी सर्व तुम्ही बदलू शकता.",
+     "ये पंजीकरण और आधार से आते हैं और आप इन्हें बदल नहीं सकते। केवल हेल्पडेस्क सुधार सकता है। राज्य और ज़िला छोड़कर टैब पर बाकी सब आप बदल सकते हैं।"]},
+ {kw:"postal address format what to write", q:["What should I write in Postal address?","Postal address मध्ये काय लिहू?","Postal address में क्या लिखूँ?"],
+  a:["Your full address, not just the city: house or flat, street or village, taluka, district, state. Example: <i>Flat 302, ABC Residency, MG Road, Shivaji Nagar, Pune, Maharashtra</i>. Maximum 300 characters.",
+     "फक्त शहर नाही, पूर्ण पत्ता: घर/फ्लॅट, रस्ता/गाव, तालुका, जिल्हा, राज्य. उदा.: <i>Flat 302, ABC Residency, MG Road, Shivaji Nagar, Pune, Maharashtra</i>. जास्तीत जास्त ३०० अक्षरे.",
+     "केवल शहर नहीं, पूरा पता: घर/फ्लैट, सड़क/गाँव, तालुका, ज़िला, राज्य। उदाहरण: <i>Flat 302, ABC Residency, MG Road, Shivaji Nagar, Pune, Maharashtra</i>। अधिकतम 300 अक्षर।"]},
+ {kw:"pin code pincode error 6 digits", q:["PIN code shows an error.","PIN कोड एरर दाखवतो.","PIN कोड में त्रुटि दिख रही है।"],
+  a:["It must be exactly 6 digits and match your address (example: 411005). No spaces.",
+     "तो नेमका ६ अंकी असावा आणि पत्त्याशी जुळावा (उदा.: 411005). स्पेस नको.",
+     "यह ठीक 6 अंकों का होना चाहिए और पते से मेल खाना चाहिए (उदाहरण: 411005)। स्पेस न दें।"]},
+ {kw:"state district wrong", q:["My State or District is wrong.","माझे राज्य किंवा जिल्हा चुकीचा आहे.","मेरा राज्य या ज़िला गलत है।"],
+  a:["These are filled from registration. Contact the helpdesk with your registered email and the correct district.",
+     "हे नोंदणीवरून भरले जातात. नोंदणीकृत ईमेल आणि योग्य जिल्ह्यासह हेल्पडेस्कला संपर्क करा.",
+     "ये पंजीकरण से भरे जाते हैं। पंजीकृत ईमेल और सही ज़िले के साथ हेल्पडेस्क से संपर्क करें।"]}
+]},
+
+{ id:"applicant", ic:"👤", t:["Applicant details tab","अर्जदार तपशील टॅब","आवेदक विवरण टैब"], d:["Team yes/no, domicile, lead name, women category, below 18","टीम हो/नाही, अधिवास, लीडचे नाव, महिला श्रेणी, १८ खालील","टीम हाँ/नहीं, अधिवास, लीड का नाम, महिला श्रेणी, 18 से कम"], qs:[
+ {kw:"applying as a team yes no", q:["“Are you applying as a team?” Should I say Yes or No?","“Are you applying as a team?” ला हो की नाही?","“Are you applying as a team?” में हाँ या नहीं?"],
+  a:["<b>Yes</b> if 2 to 5 people work together. <b>No</b> if you are alone. Even individuals later create a team of size 1 on the dashboard.",
+     "२ ते ५ जण एकत्र असाल तर <b>Yes</b>. एकटे असाल तर <b>No</b>. एकटे असले तरी नंतर डॅशबोर्डवर आकार १ ची टीम तयार करावी लागते.",
+     "2 से 5 लोग साथ हों तो <b>Yes</b>। अकेले हों तो <b>No</b>। अकेले होने पर भी बाद में डैशबोर्ड पर आकार 1 की टीम बनानी होती है।"]},
+ {kw:"domicile certificate compulsory required", q:["Is a domicile certificate compulsory?","अधिवास (domicile) प्रमाणपत्र अनिवार्य आहे का?","क्या अधिवास (domicile) प्रमाणपत्र अनिवार्य है?"],
+  a:["Guidelines say the applicant (or one founder) should hold a domicile of Maharashtra, Goa, Chhattisgarh, or Dadra & Nagar Haveli and Daman & Diu. On the portal the domicile fields are marked <b>optional</b>; fill them if you have the certificate (PDF or JPG, max 5 MB). It will be checked during due diligence if you are shortlisted.",
+     "मार्गदर्शक सूचनांनुसार अर्जदार (किंवा एक संस्थापक) महाराष्ट्र, गोवा, छत्तीसगड किंवा दादरा-नगर हवेली व दमण-दीव यांपैकी एकाचा अधिवासी असावा. पोर्टलवर domicile फील्ड <b>ऐच्छिक</b> आहेत; प्रमाणपत्र असेल तर भरा (PDF/JPG, कमाल ५ MB). निवड झाल्यास पडताळणीत ते तपासले जाईल.",
+     "दिशानिर्देशों के अनुसार आवेदक (या एक संस्थापक) महाराष्ट्र, गोवा, छत्तीसगढ़ या दादरा-नगर हवेली और दमन-दीव में से किसी एक का अधिवासी होना चाहिए। पोर्टल पर domicile फ़ील्ड <b>वैकल्पिक</b> हैं; प्रमाणपत्र हो तो भरें (PDF/JPG, अधिकतम 5 MB)। चयन होने पर जाँच में इसे देखा जाएगा।"]},
+ {kw:"no domicile right now proceed", q:["I don't have a domicile certificate right now. Can I still apply?","सध्या माझ्याकडे अधिवास प्रमाणपत्र नाही. तरी अर्ज करू शकतो का?","अभी मेरे पास अधिवास प्रमाणपत्र नहीं है। क्या फिर भी आवेदन कर सकता हूँ?"],
+  a:["Yes, you can proceed and submit, as long as you (or one founder) hold a domicile of Maharashtra, Goa, Chhattisgarh, or Dadra & Nagar Haveli and Daman & Diu. Keep the certificate ready for later verification.","हो, तुम्ही (किंवा एक संस्थापक) महाराष्ट्र, गोवा, छत्तीसगड किंवा दादरा-नगर हवेली व दमण-दीव यांपैकी एकाचा अधिवासी असाल तर पुढे जाऊन सबमिट करू शकता. नंतरच्या पडताळणीसाठी प्रमाणपत्र तयार ठेवा.","हाँ, अगर आप (या एक संस्थापक) महाराष्ट्र, गोवा, छत्तीसगढ़ या दादरा-नगर हवेली और दमन-दीव में से किसी एक का अधिवासी हैं तो आगे बढ़कर जमा कर सकते हैं। बाद की जाँच के लिए प्रमाणपत्र तैयार रखें।"]},
+ {kw:"name of applicant team organisation", q:["What goes in “Name of applicant / team / organisation”?","“Name of applicant / team / organisation” मध्ये काय लिहू?","“Name of applicant / team / organisation” में क्या लिखूँ?"],
+  a:["Student team: your team name. Individual: your own name. Startup or company: the registered entity name.",
+     "विद्यार्थी टीम: टीमचे नाव. एकटे: तुमचे नाव. स्टार्टअप/कंपनी: नोंदणीकृत संस्थेचे नाव.",
+     "छात्र टीम: टीम का नाम। अकेले: अपना नाम। स्टार्टअप/कंपनी: पंजीकृत संस्था का नाम।"]},
+ {kw:"primary applicant project lead name id proof", q:["“Name of primary applicant / project lead (as per ID proof)”?","“Name of primary applicant / project lead (as per ID proof)” म्हणजे?","“Name of primary applicant / project lead (as per ID proof)” क्या है?"],
+  a:["The full name of the person leading the application, exactly as on the ID you will upload. No nicknames or initials.",
+     "अर्जाचे नेतृत्व करणाऱ्या व्यक्तीचे पूर्ण नाव, अपलोड करणार असलेल्या ओळखपत्रावर आहे तसेच. टोपणनाव किंवा आद्याक्षरे नको.",
+     "आवेदन का नेतृत्व करने वाले व्यक्ति का पूरा नाम, ठीक वैसा जैसा अपलोड किए जाने वाले पहचान पत्र पर है। निकनेम या केवल नाम के शुरुआती अक्षर (initials) न लिखें।"]},
+ {kw:"women category questions male why asked equity", q:["Why am I asked Women Category questions?","मला महिला श्रेणीचे प्रश्न का विचारले जातात?","मुझसे महिला श्रेणी के प्रश्न क्यों पूछे जा रहे हैं?"],
+  a:["The portal checks eligibility for the separate Women Category awards. Answer honestly. For student teams it depends on whether the lead is a woman and whether at least 50% of members are women. For startups, women must hold 51% or more equity, held for more than 2 months before the application date.",
+     "पोर्टल स्वतंत्र महिला श्रेणी पुरस्कारांसाठी पात्रता तपासते. खरे उत्तर द्या. विद्यार्थी टीमसाठी लीड महिला आहे का आणि किमान ५०% सदस्य महिला आहेत का यावर ते ठरते. स्टार्टअपसाठी महिलांकडे ५१% किंवा अधिक भागभांडवल हवे, आणि ते अर्जाच्या तारखेपूर्वी २ महिन्यांहून अधिक काळ असावे.",
+     "पोर्टल अलग महिला श्रेणी पुरस्कारों की पात्रता जाँचता है। ईमानदारी से उत्तर दें। छात्र टीम के लिए यह लीड के महिला होने और कम से कम 50% सदस्यों के महिला होने पर निर्भर है। स्टार्टअप के लिए महिलाओं के पास 51% या अधिक हिस्सेदारी होनी चाहिए, जो आवेदन की तारीख से पहले 2 महीने से अधिक समय से हो।"]},
+ {kw:"below 18 minor parent guardian consent", q:["I am below 18. What extra is needed?","मी १८ वर्षांखालील आहे. आणखी काय लागते?","मैं 18 से कम उम्र का हूँ। और क्या चाहिए?"],
+  a:["Parent or guardian name, their mobile number, and the consent checkbox (tick it only after they agree). Below-18 applicants have their own award category in each sector.",
+     "पालकाचे नाव, त्यांचा मोबाईल नंबर आणि संमती चेकबॉक्स (त्यांची संमती घेतल्यावरच टिक करा). १८ वर्षांखालील अर्जदारांसाठी प्रत्येक क्षेत्रात स्वतंत्र पुरस्कार श्रेणी आहे.",
+     "माता-पिता/अभिभावक का नाम, उनका मोबाइल नंबर और सहमति चेकबॉक्स (उनकी सहमति के बाद ही टिक करें)। 18 से कम उम्र के आवेदकों के लिए हर क्षेत्र में अलग पुरस्कार श्रेणी है।"]},
+ {kw:"institution name course year format college iti", q:["Institution name, course and year: what format?","संस्थेचे नाव, अभ्यासक्रम आणि वर्ष कसे लिहू?","संस्था का नाम, पाठ्यक्रम और वर्ष कैसे लिखूँ?"],
+  a:["Example: <i>Govt ITI Nagpur, Electrician trade, 2nd year</i> or <i>ABC College of Engineering, B.Tech Computer Science, 3rd Year</i>.",
+     "उदा.: <i>Govt ITI Nagpur, Electrician trade, 2nd year</i> किंवा <i>ABC College of Engineering, B.Tech Computer Science, 3rd Year</i>.",
+     "उदाहरण: <i>Govt ITI Nagpur, Electrician trade, 2nd year</i> या <i>ABC College of Engineering, B.Tech Computer Science, 3rd Year</i>।"]},
+ {kw:"student asked cin udyam dpiit entity details", q:["I am a student. Why is it asking CIN / Udyam / DPIIT / entity details?","मी विद्यार्थी आहे. मग CIN / Udyam / DPIIT / संस्थेचे तपशील का विचारले जात आहेत?","मैं छात्र हूँ। फिर CIN / Udyam / DPIIT / संस्था का विवरण क्यों पूछा जा रहा है?"],
+  a:["Those fields appear only for Startup, Company or Institution. If you see them, your applicant type is wrong. Change it to <b>Student</b> and they will disappear.",
+     "ती फील्ड फक्त Startup, Company किंवा Institution साठी दिसतात. दिसत असतील तर तुमचा applicant type चुकीचा आहे. <b>Student</b> करा, ती नाहीशी होतील.",
+     "ये फ़ील्ड केवल Startup, Company या Institution के लिए दिखते हैं। दिख रहे हैं तो आपका applicant type गलत है। इसे <b>Student</b> करें, ये हट जाएँगे।"]},
+ {kw:"startup not registered dpiit apply", q:["I am a startup without registration or DPIIT. Can I apply?","माझे स्टार्टअप नोंदणीकृत नाही / DPIIT नाही. अर्ज करू शकतो का?","मेरा स्टार्टअप पंजीकृत नहीं / DPIIT नहीं है। क्या आवेदन कर सकता हूँ?"],
+  a:["Yes. Registration numbers are asked only “where applicable”. Leave them blank if you are not registered.",
+     "हो. नोंदणी क्रमांक फक्त “लागू असल्यास” विचारतात. नोंदणी नसेल तर रिकामे ठेवा.",
+     "हाँ। पंजीकरण संख्या केवल “लागू होने पर” पूछी जाती है। पंजीकृत न हों तो खाली छोड़ें।"]}
+]},
+
+{ id:"documents", ic:"📎", t:["Uploading identity proof","ओळखपत्र अपलोड","पहचान पत्र अपलोड"], d:["Which document, file type, 5 MB limit","कोणते कागदपत्र, फाइल प्रकार, ५ MB मर्यादा","कौन-सा दस्तावेज़, फ़ाइल प्रकार, 5 MB सीमा"], qs:[
+ {kw:"which documents upload id proof list", q:["Which documents do I need to upload?","कोणती कागदपत्रे अपलोड करायची?","कौन-से दस्तावेज़ अपलोड करने हैं?"],
+  a:["Only <b>one</b> identity proof of the primary applicant: Aadhaar card, PAN card, Passport or Driving Licence. Formats: PDF, JPG, JPEG, PNG. Maximum 5 MB. The domicile certificate upload is optional.",
+     "मुख्य अर्जदाराचे फक्त <b>एक</b> ओळखपत्र: आधार कार्ड, PAN कार्ड, पासपोर्ट किंवा ड्रायव्हिंग लायसन्स. स्वरूप: PDF, JPG, JPEG, PNG. कमाल ५ MB. अधिवास प्रमाणपत्र अपलोड ऐच्छिक आहे.",
+     "मुख्य आवेदक का केवल <b>एक</b> पहचान पत्र: आधार कार्ड, PAN कार्ड, पासपोर्ट या ड्राइविंग लाइसेंस। प्रारूप: PDF, JPG, JPEG, PNG। अधिकतम 5 MB। अधिवास प्रमाणपत्र अपलोड वैकल्पिक है।"]},
+ {kw:"upload failed file not accepted size format", q:["File upload failed or the file is not accepted.","फाइल अपलोड होत नाही किंवा स्वीकारली जात नाही.","फ़ाइल अपलोड नहीं हो रही या स्वीकार नहीं हो रही।"],
+  a:["Check three things: the format is PDF/JPG/JPEG/PNG (not .doc, .heic or .webp), the size is under 5 MB, and your internet is stable. Compress large photos or use a scanner app such as Google Drive scan.",
+     "तीन गोष्टी तपासा: स्वरूप PDF/JPG/JPEG/PNG आहे (.doc, .heic, .webp नको), आकार ५ MB पेक्षा कमी आहे, आणि इंटरनेट स्थिर आहे. मोठे फोटो कॉम्प्रेस करा किंवा Google Drive scan सारखे स्कॅनर अ‍ॅप वापरा.",
+     "तीन चीज़ें जाँचें: प्रारूप PDF/JPG/JPEG/PNG है (.doc, .heic, .webp नहीं), आकार 5 MB से कम है, और इंटरनेट स्थिर है। बड़ी फ़ोटो कंप्रेस करें या Google Drive scan जैसा स्कैनर ऐप इस्तेमाल करें।"]},
+ {kw:"photo aadhaar phone camera", q:["Can I upload a photo of my Aadhaar taken with my phone?","मोबाईलने काढलेला आधारचा फोटो अपलोड करू शकतो का?","क्या मोबाइल से खींची आधार की फ़ोटो अपलोड कर सकता हूँ?"],
+  a:["Yes, if it is clear, straight and your name is readable. Save as JPG under 5 MB.","हो, तो स्पष्ट, सरळ आणि नाव वाचता येईल असा असेल तर. ५ MB पेक्षा लहान JPG म्हणून सेव्ह करा.","हाँ, अगर वह साफ़, सीधी और नाम पढ़ने योग्य हो। 5 MB से छोटी JPG के रूप में सेव करें।"]},
+ {kw:"college id bonafide marksheet", q:["Do I need to upload college ID, bonafide or marksheet?","कॉलेज ID, बोनाफाईड किंवा मार्कशीट अपलोड करावी लागेल का?","क्या कॉलेज ID, बोनाफ़ाइड या मार्कशीट अपलोड करनी होगी?"],
+  a:["Not now. Only the identity proof is required at this stage. Keep other documents ready in case you are shortlisted.",
+     "आता नाही. या टप्प्यावर फक्त ओळखपत्र लागते. शॉर्टलिस्ट झाल्यास लागतील म्हणून इतर कागदपत्रे आत्ताच तयार ठेवा.",
+     "अभी नहीं। इस चरण में केवल पहचान पत्र चाहिए। शॉर्टलिस्ट होने पर ज़रूरत पड़ेगी, इसलिए अन्य दस्तावेज़ अभी से तैयार रखें।"]},
+ {kw:"team members id proof all", q:["Do I need ID proof of all team members?","सर्व टीम सदस्यांचे ओळखपत्र लागेल का?","क्या सभी टीम सदस्यों का पहचान पत्र चाहिए?"],
+  a:["No. Only the primary applicant (team lead).","नाही. फक्त मुख्य अर्जदाराचे (टीम लीडचे).","नहीं। केवल मुख्य आवेदक (टीम लीड) का।"]}
+]},
+
+{ id:"team", ic:"👥", t:["Creating my team","टीम तयार करणे","टीम बनाना"], d:["Required even if alone; unique name, email, mobile","एकटे असलात तरी आवश्यक; अद्वितीय नाव, ईमेल, मोबाईल","अकेले हों तब भी ज़रूरी; अद्वितीय नाम, ईमेल, मोबाइल"], qs:[
+ {kw:"alone individual create team size 1", q:["The dashboard says I must create a team, but I am applying alone!","डॅशबोर्ड टीम तयार करायला सांगतो, पण मी एकटाच अर्ज करतोय!","डैशबोर्ड टीम बनाने को कह रहा है, पर मैं अकेला आवेदन कर रहा हूँ!"],
+  a:["Everyone must create a team, even individuals. Go to <b>My Team → Create Team</b>, enter a team name, click Verify, and choose <b>Team Size = 1</b>. You become the Team Lead and no member fields appear.",
+     "प्रत्येकाला टीम तयार करावी लागते, एकटे असले तरी. <b>My Team → Create Team</b> मध्ये जा, टीमचे नाव टाका, Verify दाबा आणि <b>Team Size = 1</b> निवडा. तुम्हीच Team Lead बनता आणि सदस्यांची फील्ड दिसत नाहीत.",
+     "हर किसी को टीम बनानी होती है, अकेले हों तब भी। <b>My Team → Create Team</b> में जाएँ, टीम का नाम डालें, Verify दबाएँ और <b>Team Size = 1</b> चुनें। आप Team Lead बनते हैं और सदस्य फ़ील्ड नहीं दिखते।"]},
+ {kw:"team name already taken verify", q:["“Team name already taken”.","“Team name already taken” दाखवते.","“Team name already taken” दिख रहा है।"],
+  a:["Team names must be unique across the whole portal. Add your college, city or a number (for example <i>AgroBot Nagpur</i>) and click Verify again. The team is not created until the name is verified.",
+     "टीमचे नाव संपूर्ण पोर्टलवर अद्वितीय असावे लागते. कॉलेज, शहर किंवा आकडा जोडा (उदा. <i>AgroBot Nagpur</i>) आणि पुन्हा Verify दाबा. नाव Verify झाल्याशिवाय टीम तयार होत नाही.",
+     "टीम का नाम पूरे पोर्टल पर अद्वितीय होना चाहिए। कॉलेज, शहर या कोई संख्या जोड़ें (जैसे <i>AgroBot Nagpur</i>) और फिर Verify दबाएँ। नाम Verify हुए बिना टीम नहीं बनती।"]},
+ {kw:"member email mobile already in use duplicate", q:["Team member's email or mobile is “already in use”.","सदस्याचा ईमेल/मोबाईल “already in use” दाखवतो.","सदस्य का ईमेल/मोबाइल “already in use” दिखा रहा है।"],
+  a:["Each member's email and mobile must be unique on the portal and not used by anyone else, including a separate registration by that same member. Ask the member for another email or number, or contact the helpdesk to release their old registration.",
+     "प्रत्येक सदस्याचा ईमेल आणि मोबाईल पोर्टलवर अद्वितीय असावा, त्याच सदस्याच्या स्वतंत्र नोंदणीतही वापरलेला नसावा. सदस्याकडून दुसरा ईमेल/नंबर घ्या, किंवा जुनी नोंदणी मोकळी करण्यासाठी हेल्पडेस्कला संपर्क करा.",
+     "हर सदस्य का ईमेल और मोबाइल पोर्टल पर अद्वितीय होना चाहिए, उसी सदस्य के अलग पंजीकरण में भी इस्तेमाल न हुआ हो। सदस्य से दूसरा ईमेल/नंबर लें, या पुराना पंजीकरण मुक्त कराने के लिए हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"teammates registered separately duplicate", q:["My teammates also registered separately. Is that a problem?","माझ्या टीममेट्सनीही स्वतंत्र नोंदणी केली आहे. अडचण आहे का?","मेरे साथियों ने भी अलग पंजीकरण किया है। क्या इससे कोई समस्या है?"],
+  a:["It can be. A teammate's email and mobile cannot be added to your team if they are already used in their own separate registration, so contact the helpdesk to release those registrations. Only the team lead should submit the application; if a teammate submits one too, it counts as a duplicate submission and can be disqualified.",
+     "अडचण येऊ शकते. टीममेटचा ईमेल/मोबाईल त्याच्या स्वतंत्र नोंदणीत आधीच वापरलेला असेल तर तो तुमच्या टीममध्ये जोडता येत नाही; अशी नोंदणी मोकळी करण्यासाठी हेल्पडेस्कला संपर्क करा. फक्त टीम लीडनेच अर्ज सबमिट करावा; टीममेटनेही अर्ज सबमिट केल्यास तो दुहेरी अर्ज ठरतो आणि बाद होऊ शकतो.",
+     "समस्या हो सकती है। अगर साथी का ईमेल/मोबाइल उसके अलग पंजीकरण में पहले से इस्तेमाल हुआ है, तो उसे आपकी टीम में नहीं जोड़ा जा सकता; ऐसा पंजीकरण मुक्त कराने के लिए हेल्पडेस्क से संपर्क करें। केवल टीम लीड ही आवेदन जमा करे; साथी ने भी आवेदन जमा किया तो वह दोहरा आवेदन माना जाता है और रद्द हो सकता है।"]},
+ {kw:"maximum team size members how many", q:["What is the maximum team size?","टीमचा कमाल आकार किती?","टीम का अधिकतम आकार कितना है?"],
+  a:["5 members including the lead.","लीडसह ५ सदस्य.","लीड सहित 5 सदस्य।"]},
+ {kw:"change team lead edit members", q:["Can I change the team lead or edit members later?","टीम लीड बदलता येईल का किंवा सदस्य संपादित करता येतील का?","क्या बाद में टीम लीड बदल सकता हूँ या सदस्य संपादित कर सकता हूँ?"],
+  a:["The team lead cannot be changed after the team is created, so choose carefully. For member corrections contact the helpdesk.",
+     "टीम तयार झाल्यावर टीम लीड बदलता येत नाही, म्हणून काळजीपूर्वक निवडा. सदस्य दुरुस्तीसाठी हेल्पडेस्कला संपर्क करा.",
+     "टीम बनने के बाद टीम लीड नहीं बदला जा सकता, इसलिए सोच-समझकर चुनें। सदस्य सुधार के लिए हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"member details needed degree passing year college", q:["What details do I need for each member?","प्रत्येक सदस्याचे कोणते तपशील लागतात?","हर सदस्य के कौन-से विवरण चाहिए?"],
+  a:["First name, last name, email, mobile, degree or trade, passing year, and college or ITI name. Collect these before you start.",
+     "पहिले नाव, आडनाव, ईमेल, मोबाईल, पदवी/ट्रेड, उत्तीर्ण वर्ष आणि कॉलेज/ITI चे नाव. सुरू करण्यापूर्वी हे गोळा करा.",
+     "पहला नाम, उपनाम, ईमेल, मोबाइल, डिग्री/ट्रेड, उत्तीर्ण वर्ष और कॉलेज/ITI का नाम। शुरू करने से पहले ये इकट्ठा करें।"]},
+ {kw:"team image logo required", q:["Is a team image required?","टीम इमेज आवश्यक आहे का?","क्या टीम इमेज ज़रूरी है?"],
+  a:["No, it is optional. A default picture is used if you skip it.","नाही, ऐच्छिक आहे. वगळल्यास डिफॉल्ट चित्र वापरले जाते.","नहीं, वैकल्पिक है। छोड़ने पर डिफ़ॉल्ट चित्र लगता है।"]}
+]},
+
+{ id:"proposal", ic:"💡", t:["Writing the proposal","प्रस्ताव लिहिणे","प्रस्ताव लिखना"], d:["Problem, numbers, solution, stage, impact, limits","समस्या, संख्या, उपाय, टप्पा, परिणाम, मर्यादा","समस्या, संख्या, समाधान, चरण, प्रभाव, सीमाएँ"], qs:[
+ {kw:"understanding of the problem what to write", q:["What do I write in “Your understanding of the problem”?","“Your understanding of the problem” मध्ये काय लिहू?","“Your understanding of the problem” में क्या लिखूँ?"],
+  a:["Who is affected, what happens to them today, and why current solutions are not enough. 20 to 3000 characters. Do <b>not</b> describe your solution here.",
+     "कोणाला त्रास होतो, आज त्यांचे काय होते, आणि सध्याचे उपाय का अपुरे आहेत. २० ते ३००० अक्षरे. इथे तुमचा उपाय <b>लिहू नका</b>.",
+     "किसे समस्या है, आज उनके साथ क्या होता है, और मौजूदा समाधान क्यों पर्याप्त नहीं हैं। 20 से 3000 अक्षर। यहाँ अपना समाधान <b>न लिखें</b>।"]},
+ {kw:"estimated number people affected unit estimate", q:["“Estimated number of people affected”: I don't know the exact number.","“Estimated number of people affected”: नेमकी संख्या माहीत नाही.","“Estimated number of people affected”: सटीक संख्या नहीं पता।"],
+  a:["Give a realistic estimate with a unit and its source. Example: <i>12,000 farmers in Sindhudurg district (Agriculture Dept. 2024)</i>. 2 to 150 characters.",
+     "एकक आणि स्रोतासह वास्तववादी अंदाज द्या. उदा.: <i>12,000 farmers in Sindhudurg district (Agriculture Dept. 2024)</i>. २ ते १५० अक्षरे.",
+     "इकाई और स्रोत के साथ यथार्थवादी अनुमान दें। उदाहरण: <i>12,000 farmers in Sindhudurg district (Agriculture Dept. 2024)</i>। 2 से 150 अक्षर।"]},
+ {kw:"proposed solution what to write", q:["What goes in “Proposed solution”?","“Proposed solution” मध्ये काय लिहू?","“Proposed solution” में क्या लिखूँ?"],
+  a:["In simple language: what the user does, what your solution does in response, and how that solves the problem. 20 to 4000 characters. Avoid heavy technical jargon.",
+     "सोप्या भाषेत: वापरकर्ता काय करतो, तुमचा उपाय त्याला काय प्रतिसाद देतो, आणि त्याने समस्या कशी सुटते. २० ते ४००० अक्षरे. जड तांत्रिक शब्द टाळा.",
+     "सरल भाषा में: उपयोगकर्ता क्या करता है, आपका समाधान उसके जवाब में क्या करता है, और उससे समस्या कैसे हल होती है। 20 से 4000 अक्षर। भारी तकनीकी शब्दों से बचें।"]},
+ {kw:"too short minimum characters rejected text", q:["My text was rejected as “too short”.","माझा मजकूर “too short” म्हणून नाकारला.","मेरा टेक्स्ट “too short” कहकर अस्वीकार हुआ।"],
+  a:["Text boxes need at least 20 characters and the number field at least 2. Write complete sentences; one or two words are not enough.",
+     "मजकूर बॉक्समध्ये किमान २० अक्षरे आणि संख्या फील्डमध्ये किमान २ अक्षरे लागतात. पूर्ण वाक्ये लिहा; एक-दोन शब्द पुरेसे नाहीत.",
+     "टेक्स्ट बॉक्स में कम से कम 20 अक्षर और संख्या फ़ील्ड में कम से कम 2 चाहिए। पूरे वाक्य लिखें; एक-दो शब्द काफ़ी नहीं।"]},
+ {kw:"current stage idea concept prototype which", q:["Which “Current stage” should I pick? I only have an idea.","“Current stage” कोणता निवडू? माझ्याकडे फक्त कल्पना आहे.","“Current stage” कौन-सा चुनूँ? मेरे पास केवल विचार है।"],
+  a:["Choose <b>Idea / concept</b>. Concept-stage ideas are accepted and scored. Do not over-claim: the stage must match your “tested or piloted” answer and your presentation.",
+     "<b>Idea / concept</b> निवडा. संकल्पना टप्प्यातील कल्पना स्वीकारल्या आणि गुणांकित केल्या जातात. जास्त दावा करू नका: टप्पा तुमच्या “tested or piloted” उत्तराशी आणि सादरीकरणाशी जुळला पाहिजे.",
+     "<b>Idea / concept</b> चुनें। विचार-स्तर के आइडिया स्वीकार होते हैं और उनका मूल्यांकन होता है। बढ़ा-चढ़ाकर न बताएँ: चरण आपके “tested or piloted” उत्तर और प्रेज़ेंटेशन से मेल खाना चाहिए।"]},
+ {kw:"no technology non tech technology approach used", q:["My idea uses no technology. What do I select in “Technology / approach used”?","माझ्या कल्पनेत तंत्रज्ञान नाही. “Technology / approach used” मध्ये काय निवडू?","मेरे विचार में तकनीक नहीं है। “Technology / approach used” में क्या चुनूँ?"],
+  a:["Choose <b>Process innovation</b>, <b>Service innovation</b>, <b>Business / delivery model innovation</b> or <b>No specific technology</b>. Non-technology ideas are not disadvantaged.",
+     "<b>Process innovation</b>, <b>Service innovation</b>, <b>Business / delivery model innovation</b> किंवा <b>No specific technology</b> निवडा. तंत्रज्ञान नसलेल्या कल्पनांना कमी लेखले जात नाही.",
+     "<b>Process innovation</b>, <b>Service innovation</b>, <b>Business / delivery model innovation</b> या <b>No specific technology</b> चुनें। बिना तकनीक वाले विचारों को कम नहीं आँका जाता।"]},
+ {kw:"who will benefit multi select other", q:["“Who will use or benefit”: can I select many options?","“Who will use or benefit”: अनेक पर्याय निवडता येतील का?","“Who will use or benefit”: क्या कई विकल्प चुन सकता हूँ?"],
+  a:["Yes, select all that apply. Choose “Other” only if none fit, then describe briefly (2 to 300 characters).",
+     "हो, लागू असलेले सर्व निवडा. काहीच जुळत नसेल तरच “Other” निवडा आणि थोडक्यात लिहा (२ ते ३०० अक्षरे).",
+     "हाँ, जो लागू हों सब चुनें। कोई न मिले तभी “Other” चुनें और संक्षेप में लिखें (2 से 300 अक्षर)।"]},
+ {kw:"expected impact measurable", q:["What is “Expected impact”? How is it different from the problem?","“Expected impact” म्हणजे काय? समस्येपेक्षा वेगळे कसे?","“Expected impact” क्या है? समस्या से अलग कैसे?"],
+  a:["The measurable change if your solution is implemented. Examples: <i>reduce water use by 30% for 5,000 farmers</i>, <i>cut waiting time at the PHC from 2 hours to 30 minutes</i>. Link it to the number affected. 20 to 1500 characters.",
+     "तुमचा उपाय राबवल्यास होणारा मोजता येणारा बदल. उदा.: <i>५,००० शेतकऱ्यांचा पाणीवापर ३०% कमी</i>, <i>PHC मधील प्रतीक्षा वेळ २ तासांवरून ३० मिनिटांवर</i>. बाधित संख्येशी जोडा. २० ते १५०० अक्षरे.",
+     "आपका समाधान लागू होने पर मापने योग्य बदलाव। उदाहरण: <i>5,000 किसानों का पानी उपयोग 30% कम</i>, <i>PHC में प्रतीक्षा समय 2 घंटे से घटाकर 30 मिनट</i>। प्रभावित संख्या से जोड़ें। 20 से 1500 अक्षर।"]},
+ {kw:"marathi hindi language write", q:["Can I write my answers in Marathi or Hindi?","उत्तरे मराठी किंवा हिंदीत लिहू शकतो का?","क्या उत्तर मराठी या हिंदी में लिख सकता हूँ?"],
+  a:["English is preferred because evaluators across the zone read it. If you write in Marathi or Hindi, keep key terms in English and confirm with the helpdesk.",
+     "इंग्रजीला प्राधान्य आहे कारण संपूर्ण झोनमधील मूल्यांकनकर्ते ती वाचतात. मराठी/हिंदीत लिहिल्यास महत्त्वाचे शब्द इंग्रजीत ठेवा आणि हेल्पडेस्ककडे खात्री करा.",
+     "अंग्रेज़ी को प्राथमिकता है क्योंकि पूरे ज़ोन के मूल्यांकनकर्ता उसे पढ़ते हैं। मराठी/हिंदी में लिखें तो मुख्य शब्द अंग्रेज़ी में रखें और हेल्पडेस्क से पुष्टि करें।"]},
+ {kw:"save later resume draft", q:["Can I save and come back later?","सेव्ह करून नंतर येऊ शकतो का?","क्या सेव करके बाद में आ सकता हूँ?"],
+  a:["Yes. Save your progress and resume from the dashboard any time before the deadline. Do not close the browser without saving.",
+     "हो. प्रगती सेव्ह करा आणि अंतिम तारखेपूर्वी कधीही डॅशबोर्डवरून पुढे चालू ठेवा. सेव्ह न करता ब्राउझर बंद करू नका.",
+     "हाँ। प्रगति सेव करें और अंतिम तारीख से पहले कभी भी डैशबोर्ड से आगे बढ़ें। सेव किए बिना ब्राउज़र बंद न करें।"]},
+ {kw:"lost data back button typed", q:["The form lost my text when I pressed Back.","Back दाबल्यावर फॉर्ममधील मजकूर गेला.","Back दबाने पर फ़ॉर्म का टेक्स्ट चला गया।"],
+  a:["Always click Save before leaving a section. Tip: type long answers in Notes or Word first, then paste them into the form.",
+     "विभाग सोडण्यापूर्वी नेहमी Save दाबा. टीप: लांब उत्तरे आधी Notes/Word मध्ये टाइप करा, मग फॉर्ममध्ये पेस्ट करा.",
+     "सेक्शन छोड़ने से पहले हमेशा Save दबाएँ। सुझाव: लंबे उत्तर पहले Notes/Word में टाइप करें, फिर फ़ॉर्म में पेस्ट करें।"]}
+]},
+
+{ id:"ppt", ic:"📊", t:["Uploading the presentation","सादरीकरण अपलोड","प्रेज़ेंटेशन अपलोड"], d:["6 slides, template, 15 MB, no laptop","६ स्लाइड, टेम्प्लेट, १५ MB, लॅपटॉप नाही","6 स्लाइड, टेम्प्लेट, 15 MB, लैपटॉप नहीं"], qs:[
+ {kw:"ppt compulsory mandatory presentation required", q:["Is the presentation compulsory?","सादरीकरण अनिवार्य आहे का?","क्या प्रेज़ेंटेशन अनिवार्य है?"],
+  a:["Yes. One file, PDF, PPT or PPTX, maximum 15 MB, maximum 6 slides, made with the official template.",
+     "हो. एक फाइल, PDF, PPT किंवा PPTX, कमाल १५ MB, कमाल ६ स्लाइड, अधिकृत टेम्प्लेट वापरून.",
+     "हाँ। एक फ़ाइल, PDF, PPT या PPTX, अधिकतम 15 MB, अधिकतम 6 स्लाइड, आधिकारिक टेम्प्लेट से।"]},
+ {kw:"template download where pitch deck", q:["Where do I get the template?","टेम्प्लेट कुठे मिळेल?","टेम्प्लेट कहाँ मिलेगा?"],
+  a:[`Dashboard → <b>Guidelines → Pitch deck template</b>, or download it here: <a href="${H.template}" target="_blank" rel="noopener">Seva First PPT template</a>.`,
+     `डॅशबोर्ड → <b>Guidelines → Pitch deck template</b>, किंवा इथून डाउनलोड करा: <a href="${H.template}" target="_blank" rel="noopener">Seva First PPT टेम्प्लेट</a>.`,
+     `डैशबोर्ड → <b>Guidelines → Pitch deck template</b>, या यहाँ से डाउनलोड करें: <a href="${H.template}" target="_blank" rel="noopener">Seva First PPT टेम्प्लेट</a>।`]},
+ {kw:"6 slides what content", q:["What are the 6 slides?","६ स्लाइड कोणत्या?","6 स्लाइड कौन-सी हैं?"],
+  a:["<ol><li>Title and applicant snapshot</li><li>Problem</li><li>Solution and innovation</li><li>Feasibility and implementation</li><li>Impact and scalability</li><li>Team and support required</li></ol>",
+     "<ol><li>शीर्षक आणि अर्जदार माहिती</li><li>समस्या</li><li>उपाय आणि नावीन्य</li><li>व्यवहार्यता आणि अंमलबजावणी</li><li>परिणाम आणि विस्तारक्षमता</li><li>टीम आणि आवश्यक मदत</li></ol>",
+     "<ol><li>शीर्षक और आवेदक परिचय</li><li>समस्या</li><li>समाधान और नवाचार</li><li>व्यवहार्यता और क्रियान्वयन</li><li>प्रभाव और विस्तार-क्षमता</li><li>टीम और आवश्यक सहयोग</li></ol>"]},
+ {kw:"no powerpoint laptop phone canva google slides", q:["I don't have PowerPoint or a laptop.","माझ्याकडे PowerPoint किंवा लॅपटॉप नाही.","मेरे पास PowerPoint या लैपटॉप नहीं है।"],
+  a:["Use <b>Google Slides</b> or <b>Canva</b> on your phone, or WPS Office on Android. Open the template, fill the 6 slides, download as <b>PDF</b>, and upload the PDF. Cyber cafes and college computer labs also work.",
+     "मोबाईलवर <b>Google Slides</b> किंवा <b>Canva</b>, किंवा Android वर WPS Office वापरा. टेम्प्लेट उघडा, ६ स्लाइड भरा, <b>PDF</b> म्हणून डाउनलोड करा आणि PDF अपलोड करा. सायबर कॅफे किंवा कॉलेजची संगणक प्रयोगशाळाही चालेल.",
+     "मोबाइल पर <b>Google Slides</b> या <b>Canva</b>, या Android पर WPS Office इस्तेमाल करें। टेम्प्लेट खोलें, 6 स्लाइड भरें, <b>PDF</b> में डाउनलोड करें और PDF अपलोड करें। साइबर कैफ़े या कॉलेज की कंप्यूटर लैब भी चलेगी।"]},
+ {kw:"ppt upload fails too large 15 mb compress", q:["PPT upload fails or says “file too large”.","PPT अपलोड होत नाही किंवा “file too large” दाखवते.","PPT अपलोड नहीं हो रहा या “file too large” दिखता है।"],
+  a:["Keep it under 15 MB: compress images, remove videos, and export as PDF (usually much smaller). Upload on a stable connection.",
+     "१५ MB पेक्षा कमी ठेवा: प्रतिमा कॉम्प्रेस करा, व्हिडिओ काढा, PDF म्हणून एक्सपोर्ट करा (सहसा खूप लहान). स्थिर कनेक्शनवर अपलोड करा.",
+     "15 MB से कम रखें: इमेज कंप्रेस करें, वीडियो हटाएँ, PDF में एक्सपोर्ट करें (आमतौर पर काफ़ी छोटा)। स्थिर कनेक्शन पर अपलोड करें।"]},
+ {kw:"more than one file word document", q:["Can I upload more than one file or a Word document?","एकापेक्षा जास्त फाइल किंवा Word फाइल अपलोड करू शकतो का?","क्या एक से ज़्यादा फ़ाइल या Word फ़ाइल अपलोड कर सकता हूँ?"],
+  a:["No. Only one file in PPT, PPTX or PDF. Replace the existing file if you need to update it.","नाही. फक्त एक फाइल, PPT, PPTX किंवा PDF. बदलायची असेल तर जुनी फाइल बदला.","नहीं। केवल एक फ़ाइल, PPT, PPTX या PDF। अपडेट करना हो तो पुरानी फ़ाइल बदलें।"]},
+ {kw:"video prototype demo link youtube drive optional", q:["Do I need a video or prototype link?","व्हिडिओ किंवा प्रोटोटाइप लिंक लागते का?","क्या वीडियो या प्रोटोटाइप लिंक चाहिए?"],
+  a:["Optional but recommended. Use YouTube (unlisted), Google Drive (anyone with the link), GitHub, or an app link. Test it in an incognito window to be sure it opens without login.",
+     "ऐच्छिक, पण शिफारस केलेले. YouTube (unlisted), Google Drive (anyone with the link), GitHub किंवा अ‍ॅप लिंक वापरा. लॉगिनशिवाय उघडते का हे incognito विंडोमध्ये तपासा.",
+     "वैकल्पिक, पर अनुशंसित। YouTube (unlisted), Google Drive (anyone with the link), GitHub या ऐप लिंक इस्तेमाल करें। बिना लॉगिन खुलती है या नहीं, incognito विंडो में जाँचें।"]},
+ {kw:"no website link blank", q:["I have no website. What do I put in Website link?","माझी वेबसाइट नाही. Website link मध्ये काय टाकू?","मेरी वेबसाइट नहीं है। Website link में क्या डालूँ?"],
+  a:["Leave it blank. It is optional.","रिकामे ठेवा. ते ऐच्छिक आहे.","खाली छोड़ दें। यह वैकल्पिक है।"]}
+]},
+
+{ id:"submit", ic:"✅", t:["Submit button / final step","सबमिट बटण / अंतिम पायरी","सबमिट बटन / अंतिम चरण"], d:["Disabled submit, consent, conflict question, confirmation","बंद सबमिट, संमती, हितसंबंध प्रश्न, पुष्टी","बंद सबमिट, सहमति, हितसंबंध प्रश्न, पुष्टि"], qs:[
+ {kw:"submit disabled nothing happens button not working", q:["The Submit button is disabled or nothing happens.","Submit बटण बंद आहे किंवा काहीच होत नाही.","Submit बटन बंद है या कुछ नहीं होता।"],
+  a:["Check in this order:<ol><li>Aadhaar verified (green mark on dashboard)?</li><li>Team created?</li><li>Every required (*) field filled in all tabs?</li><li>Presentation uploaded?</li><li>Compliance checkbox ticked?</li><li>Conflict question answered Yes/No?</li><li>Any red error text under a field?</li></ol>Fix the first missing item and try again.",
+     "या क्रमाने तपासा:<ol><li>आधार पडताळणी झाली (डॅशबोर्डवर हिरवी खूण)?</li><li>टीम तयार केली?</li><li>सर्व टॅबमधील प्रत्येक आवश्यक (*) फील्ड भरले?</li><li>सादरीकरण अपलोड केले?</li><li>Compliance चेकबॉक्स टिक केला?</li><li>“Conflict / Relationship” प्रश्नाला Yes/No उत्तर दिले?</li><li>कुठल्या फील्डखाली लाल एरर आहे का?</li></ol>पहिली राहिलेली गोष्ट दुरुस्त करा आणि पुन्हा प्रयत्न करा.",
+     "इस क्रम में जाँचें:<ol><li>आधार सत्यापित (डैशबोर्ड पर हरा निशान)?</li><li>टीम बनाई?</li><li>सभी टैब में हर आवश्यक (*) फ़ील्ड भरा?</li><li>प्रेज़ेंटेशन अपलोड किया?</li><li>Compliance चेकबॉक्स टिक किया?</li><li>“Conflict / Relationship” प्रश्न में Yes/No चुना?</li><li>किसी फ़ील्ड के नीचे लाल एरर है?</li></ol>पहली छूटी चीज़ ठीक करें और फिर कोशिश करें।"]},
+ {kw:"conflict relationship question organisers jury", q:["What is the “Conflict / Relationship” question?","“Conflict / Relationship” प्रश्न म्हणजे काय?","“Conflict / Relationship” प्रश्न क्या है?"],
+  a:["It asks whether any team member is related to, employed by, or professionally linked with the organisers or jury. Answer Yes or No truthfully. Most students answer No.",
+     "कोणताही टीम सदस्य आयोजकांचा किंवा ज्युरीचा नातेवाईक किंवा कर्मचारी आहे का, किंवा त्यांच्याशी व्यावसायिकरित्या जोडलेला आहे का, असे विचारले जाते. प्रामाणिकपणे Yes किंवा No उत्तर द्या. बहुतेक विद्यार्थ्यांचे उत्तर No असते.",
+     "पूछा जाता है कि कोई टीम सदस्य आयोजकों या जूरी का रिश्तेदार या कर्मचारी है, या उनसे पेशेवर रूप से जुड़ा है या नहीं। सच्चाई से Yes या No चुनें। अधिकतर छात्रों का उत्तर No होता है।"]},
+ {kw:"consent ticked still error", q:["I ticked consent but it still shows an error.","संमती टिक केली तरी एरर दाखवतो.","सहमति टिक की फिर भी एरर दिखता है।"],
+  a:["Scroll up; another section is probably incomplete. Save, reload the page, and check each tab for red text.",
+     "वर स्क्रोल करा; बहुधा दुसरा विभाग अपूर्ण आहे. Save करा, पेज रिलोड करा आणि प्रत्येक टॅबमध्ये लाल मजकूर तपासा.",
+     "ऊपर स्क्रोल करें; शायद कोई और सेक्शन अधूरा है। Save करें, पेज रीलोड करें और हर टैब में लाल टेक्स्ट देखें।"]},
+ {kw:"edit after submission final changes", q:["Can I edit after submission?","सबमिट केल्यानंतर बदल करता येतील का?","जमा करने के बाद बदलाव कर सकता हूँ?"],
+  a:["Treat the final Submit as final: the manual says no edits after submission. Use the checklist before you press it. If you must correct something afterwards, contact the helpdesk.",
+     "अंतिम Submit अंतिमच समजा: मॅन्युअलनुसार सबमिटनंतर बदल होत नाहीत. दाबण्यापूर्वी चेकलिस्ट वापरा. नंतर काही दुरुस्त करायचे असल्यास हेल्पडेस्कला संपर्क करा.",
+     "अंतिम Submit को अंतिम मानें: मैनुअल के अनुसार जमा करने के बाद बदलाव नहीं होते। दबाने से पहले चेकलिस्ट देखें। बाद में कुछ सुधारना हो तो हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"confirm submitted successfully application id", q:["How do I know my application is submitted?","अर्ज सबमिट झाला हे कसे कळेल?","कैसे पता चलेगा कि आवेदन जमा हो गया?"],
+  a:["The dashboard shows <b>“Submission received for Application”</b> with a View Submission button, and you receive an Application ID by SMS and email. Take a screenshot for your records.",
+     "डॅशबोर्डवर <b>“Submission received for Application”</b> आणि View Submission बटण दिसते, आणि SMS व ईमेलवर Application ID येतो. नोंदीसाठी स्क्रीनशॉट घ्या.",
+     "डैशबोर्ड पर <b>“Submission received for Application”</b> और View Submission बटन दिखता है, और SMS व ईमेल पर Application ID आता है। रिकॉर्ड के लिए स्क्रीनशॉट लें।"]},
+ {kw:"application id sms email not received", q:["I did not receive the Application ID SMS or email.","Application ID चा SMS/ईमेल आला नाही.","Application ID का SMS/ईमेल नहीं आया।"],
+  a:["Check the dashboard first. If it shows submitted, you are fine. Check spam. If the dashboard does not show it, contact the helpdesk with your registered email.",
+     "आधी डॅशबोर्ड तपासा. तिथे submitted दिसत असेल तर काळजी नको. स्पॅम तपासा. डॅशबोर्डवर दिसत नसेल तर नोंदणीकृत ईमेलसह हेल्पडेस्कला संपर्क करा.",
+     "पहले डैशबोर्ड देखें। वहाँ submitted दिखे तो चिंता नहीं। स्पैम देखें। डैशबोर्ड पर न दिखे तो पंजीकृत ईमेल के साथ हेल्पडेस्क से संपर्क करें।"]},
+ {kw:"last date deadline", q:["What is the last date?","अंतिम तारीख काय आहे?","अंतिम तारीख क्या है?"],
+  a:[`${CONFIG.deadline.en} Check the announcement banner on <a href="${H.site}" target="_blank" rel="noopener">sevainnovationchallenge.in</a>.`,
+     `${CONFIG.deadline.mr} <a href="${H.site}" target="_blank" rel="noopener">sevainnovationchallenge.in</a> वरील घोषणा पाहा.`,
+     `${CONFIG.deadline.hi} <a href="${H.site}" target="_blank" rel="noopener">sevainnovationchallenge.in</a> पर घोषणा देखें।`]}
+]},
+
+{ id:"eligibility", ic:"❓", t:["Eligibility doubts","पात्रतेबाबत शंका","पात्रता संबंधी शंकाएँ"], d:["Fee, states, idea stage, two ideas, prizes, timeline","शुल्क, राज्ये, कल्पनेचा टप्पा, दोन कल्पना, बक्षिसे, वेळापत्रक","शुल्क, राज्य, विचार का चरण, दो विचार, पुरस्कार, समय-सारणी"], qs:[
+ {kw:"fee money cost", q:["Is there any fee?","काही शुल्क आहे का?","क्या कोई शुल्क है?"],
+  a:["No. Registration and application are free.","नाही. नोंदणी आणि अर्ज मोफत आहेत.","नहीं। पंजीकरण और आवेदन निःशुल्क हैं।"]},
+ {kw:"goa chhattisgarh daman diu other state", q:["I am from Goa, Chhattisgarh or Daman & Diu. Can I apply?","मी गोवा, छत्तीसगड किंवा दमण-दीवचा आहे. अर्ज करू शकतो का?","मैं गोवा, छत्तीसगढ़ या दमन-दीव से हूँ। क्या आवेदन कर सकता हूँ?"],
+  a:["Yes. The Maharashtra Zone covers Maharashtra, Goa, Chhattisgarh, and Dadra & Nagar Haveli and Daman & Diu.","हो. महाराष्ट्र झोनमध्ये महाराष्ट्र, गोवा, छत्तीसगड आणि दादरा-नगर हवेली व दमण-दीव येतात.","हाँ। महाराष्ट्र ज़ोन में महाराष्ट्र, गोवा, छत्तीसगढ़ और दादरा-नगर हवेली व दमन-दीव शामिल हैं।"]},
+ {kw:"only idea no prototype worth applying", q:["My idea is only a concept, no prototype. Is it worth applying?","माझी फक्त कल्पना आहे, प्रोटोटाइप नाही. अर्ज करण्यात अर्थ आहे का?","मेरे पास केवल विचार है, प्रोटोटाइप नहीं। क्या आवेदन करना चाहिए?"],
+  a:["Yes. Idea-stage entries are accepted and scored on problem understanding, innovation and impact. Be honest about the stage.",
+     "हो. कल्पना टप्प्यातील अर्ज स्वीकारले जातात आणि समस्येची समज, नावीन्य व परिणामावर गुण दिले जातात. टप्प्याबद्दल प्रामाणिक राहा.",
+     "हाँ। विचार-स्तर की प्रविष्टियाँ स्वीकार होती हैं और समस्या की समझ, नवाचार व प्रभाव पर अंक मिलते हैं। अपने विचार के स्तर (stage) के बारे में ईमानदार रहें।"]},
+ {kw:"two ideas multiple applications", q:["Can I submit two different ideas?","दोन वेगळ्या कल्पना सादर करू शकतो का?","क्या दो अलग विचार जमा कर सकता हूँ?"],
+  a:["No. One application per person, mobile number and email. Choose your strongest idea.","नाही. एका व्यक्ती, मोबाईल आणि ईमेलसाठी एकच अर्ज. तुमची सर्वोत्तम कल्पना निवडा.","नहीं। एक व्यक्ति, मोबाइल और ईमेल पर एक ही आवेदन। अपना सबसे मज़बूत विचार चुनें।"]},
+ {kw:"same idea two teams college duplicate", q:["Two teams from my college have the same idea. Is that allowed?","माझ्या कॉलेजच्या दोन टीमची कल्पना सारखी आहे. चालेल का?","मेरे कॉलेज की दो टीमों का विचार एक जैसा है। क्या यह चलेगा?"],
+  a:["Duplicate or substantially identical applications are disqualified after verification. Only one team should submit that idea.",
+     "दुहेरी किंवा जवळपास सारखे अर्ज पडताळणीनंतर बाद होतात. ती कल्पना फक्त एकाच टीमने सादर करावी.",
+     "दोहरे या लगभग एक जैसे आवेदन जाँच के बाद रद्द होते हैं। वह विचार केवल एक ही टीम जमा करे।"]},
+ {kw:"prize winners money award work order", q:["What do winners get?","विजेत्यांना काय मिळते?","विजेताओं को क्या मिलता है?"],
+  a:["Each sector has 5 winners (3 General, 1 Women, 1 Below-18), 50 awardees in total. Each winner is eligible for a work order worth up to ₹10 lakh to implement the innovation, subject to due diligence. About 200 finalists exhibit at the finale in Nagpur.",
+     "प्रत्येक क्षेत्रात ५ विजेते (सर्वसाधारण गटातून ३, महिला गटातून १, १८ वर्षांखालील गटातून १), एकूण ५० पुरस्कारार्थी. प्रत्येक विजेता नावीन्य राबवण्यासाठी १० लाख रुपयांपर्यंतच्या वर्क ऑर्डरसाठी पात्र, पडताळणीच्या अधीन. सुमारे २०० अंतिम स्पर्धक नागपूर येथील अंतिम फेरीत प्रदर्शन करतात.",
+     "हर क्षेत्र में 5 विजेता (सामान्य वर्ग से 3, महिला वर्ग से 1, 18 वर्ष से कम आयु वर्ग से 1), कुल 50 पुरस्कार विजेता। हर विजेता नवाचार लागू करने के लिए ₹10 लाख तक के वर्क ऑर्डर का पात्र, जाँच के अधीन। लगभग 200 फ़ाइनलिस्ट नागपुर के फ़िनाले में प्रदर्शन करते हैं।"]},
+ {kw:"after submit what happens timeline evaluation presentation", q:["What happens after I submit?","सबमिट केल्यानंतर काय होते?","जमा करने के बाद क्या होता है?"],
+  a:["Administrative scrutiny → two independent online evaluations → online presentations for shortlisted teams (16 to 25 Nov 2026) → exhibition and finale in Nagpur (7 Dec 2026). You are informed by registered email.",
+     "प्रशासकीय छाननी → दोन स्वतंत्र ऑनलाइन मूल्यांकने → निवडलेल्या टीमसाठी ऑनलाइन सादरीकरण (१६ ते २५ नोव्हें. २०२६) → नागपूर येथे प्रदर्शन व अंतिम फेरी (७ डिसें. २०२६). नोंदणीकृत ईमेलवर कळवले जाते.",
+     "प्रशासनिक जाँच → दो स्वतंत्र ऑनलाइन मूल्यांकन → चयनित टीमों के लिए ऑनलाइन प्रस्तुति (16 से 25 नवं. 2026) → नागपुर में प्रदर्शनी और फ़िनाले (7 दिसं. 2026)। पंजीकृत ईमेल पर सूचना दी जाती है।"]},
+ {kw:"teacher instructor faculty apply", q:["Can a teacher or ITI instructor apply?","शिक्षक किंवा ITI निदेशक अर्ज करू शकतात का?","क्या शिक्षक या ITI अनुदेशक आवेदन कर सकते हैं?"],
+  a:["Yes, as <b>Individual innovator</b>, or as <b>Other institution</b> if applying on behalf of the ITI or college.",
+     "हो, <b>Individual innovator</b> म्हणून, किंवा ITI/कॉलेजच्या वतीने असल्यास <b>Other institution</b> म्हणून.",
+     "हाँ, <b>Individual innovator</b> के रूप में, या ITI/कॉलेज की ओर से हो तो <b>Other institution</b> के रूप में।"]},
+ {kw:"instructor apply on behalf of students mentor", q:["Can I apply on behalf of my students as their instructor?","निदेशक म्हणून मी माझ्या विद्यार्थ्यांच्या वतीने अर्ज करू शकतो का?","क्या अनुदेशक के रूप में मैं अपने छात्रों की ओर से आवेदन कर सकता हूँ?"],
+  a:["The student lead must apply from their own account with their own Aadhaar. You can be listed as a team member or mentor.",
+     "विद्यार्थी लीडने स्वतःच्या खात्यातून स्वतःच्या आधारने अर्ज करावा. तुम्ही टीम सदस्य किंवा मार्गदर्शक म्हणून असू शकता.",
+     "छात्र लीड को अपने खाते से अपने आधार के साथ आवेदन करना होगा। आप टीम सदस्य या मेंटर के रूप में जुड़ सकते हैं।"]}
+]},
+
+{ id:"help", ic:"📞", t:["Talk to a human","माणसाशी बोला","किसी व्यक्ति से बात करें"], d:["Helpline, email, video guides, manuals","हेल्पलाइन, ईमेल, व्हिडिओ मार्गदर्शक, मॅन्युअल","हेल्पलाइन, ईमेल, वीडियो गाइड, मैनुअल"], qs:[
+ {kw:"contact call helpline email support number", q:["Nothing works. Whom do I contact?","काहीच चालत नाही. कोणाशी संपर्क करू?","कुछ काम नहीं कर रहा। किससे संपर्क करूँ?"],
+  a:["__HELP__","__HELP__","__HELP__"]},
+ {kw:"video guide youtube walkthrough", q:["Are there video guides?","व्हिडिओ मार्गदर्शक आहेत का?","क्या वीडियो गाइड हैं?"],
+  a:[`Yes. “How to apply” and “How to submit your idea” are on the <a href="${H.guidelines}" target="_blank" rel="noopener">Guidelines page</a>, along with the template and a First-Time Problem Solvers Guide.`,
+     `हो. “How to apply” आणि “How to submit your idea” हे <a href="${H.guidelines}" target="_blank" rel="noopener">Guidelines पेजवर</a> आहेत, सोबत टेम्प्लेट आणि First-Time Problem Solvers Guide.`,
+     `हाँ। “How to apply” और “How to submit your idea” <a href="${H.guidelines}" target="_blank" rel="noopener">Guidelines पेज</a> पर हैं, साथ में टेम्प्लेट और First-Time Problem Solvers Guide।`]},
+ {kw:"marathi hindi manual language switch", q:["Is there a Marathi or Hindi manual?","मराठी किंवा हिंदी मॅन्युअल आहे का?","क्या मराठी या हिंदी मैनुअल है?"],
+  a:["The portal has a language switch (English / मराठी / हिंदी) at the top of the registration page, and this helper works in all three. Ask the helpdesk for the manual in your language.",
+     "पोर्टलच्या नोंदणी पेजच्या वरच्या भागात भाषा बदलण्याचा पर्याय (English / मराठी / हिंदी) आहे, आणि हा मदतनीस तिन्ही भाषांत काम करतो. तुमच्या भाषेतील मॅन्युअलसाठी हेल्पडेस्कला विचारा.",
+     "पोर्टल के पंजीकरण पेज पर ऊपर भाषा बदलने का विकल्प (English / मराठी / हिंदी) है, और यह सहायक तीनों भाषाओं में काम करता है। अपनी भाषा के मैनुअल के लिए हेल्पडेस्क से पूछें।"]}
+]}
+];
+
+/* ---------- App ---------- */
+const LI = {en:0, mr:1, hi:2};
+let lang = "en";
+try { const s = localStorage.getItem("sfic-lang"); if (s && UI[s]) lang = s; } catch(e){}
+const log = document.getElementById("log");
+const tracker = document.getElementById("tracker");
+const $ = id => document.getElementById(id);
+const tr = (arr) => arr[LI[lang]];
+
+// Chat history: each chat is a list of user actions saved in this browser, replayed to show it (in the current language)
+let chats = [], cur = null, hist = [], replaying = false;
+try { const c = JSON.parse(localStorage.getItem("sfic-chats")); if (Array.isArray(c)) chats = c.filter(x => x && Array.isArray(x.h)); } catch(e){}
+try { cur = chats.find(x => String(x.id) === localStorage.getItem("sfic-cur")) || null; } catch(e){}
+if (cur) hist = cur.h;
+function saveChats(){ try { localStorage.setItem("sfic-chats", JSON.stringify(chats)); localStorage.setItem("sfic-cur", cur ? cur.id : ""); } catch(e){} }
+function rec(a){
+  if (replaying) return;
+  if (!cur) { cur = {id: Date.now(), h: hist}; chats.push(cur); }   // a chat is stored only once the user does something
+  hist.push(a); if (hist.length > 200) hist.splice(0, hist.length - 200);
+  cur.ts = Date.now();
+  chats.sort((x, y) => y.ts - x.ts); chats.length = Math.min(chats.length, 30);
+  saveChats(); renderHistory();
+}
+
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+function scrollBottom(){ requestAnimationFrame(()=>{ log.scrollTop = log.scrollHeight; }); }
+
+function botMsg(html){
+  const m = el("div","msg bot");
+  m.appendChild(el("div","avatar","SF"));
+  const b = el("div","bubble", html);
+  m.appendChild(b); log.appendChild(m); scrollBottom(); return b;
+}
+function userMsg(text){
+  const m = el("div","msg user");
+  const b = el("div","bubble"); b.textContent = text;
+  m.appendChild(b); log.appendChild(m); scrollBottom();
+}
+
+function helpCard(){
+  const u = UI[lang];
+  const c = el("div","help");
+  c.innerHTML = `<div>${u.sorry}</div>
+    <div class="row"><span>${u.helpline}:</span><code>${CONFIG.helpline}</code><button type="button" class="copy" data-copy="${CONFIG.helpline}">${u.copy}</button></div>
+    <div class="row"><span>${u.email}:</span><code>${CONFIG.email}</code><button type="button" class="copy" data-copy="${CONFIG.email}">${u.copy}</button></div>
+    <div class="row"><span>${u.office}:</span><code>${CONFIG.office}</code></div>
+    <div class="note"><a href="${H.site}" target="_blank" rel="noopener">${H.site.replace(/^https?:\/\//,"")}</a></div>`;
+  return c;
+}
+
+function showMenu(intro){
+  if (intro) rec(["m"]);
+  const u = UI[lang];
+  const b = botMsg(`<p>${intro || u.hello}</p>`);
+  const chips = el("div","chips grid");
+  TOPICS.forEach(t=>{
+    const c = el("button","chip menu");
+    c.type="button";
+    c.innerHTML = `<span class="ic">${t.ic}</span><span>${tr(t.t)}<small>${tr(t.d)}</small></span>`;
+    c.addEventListener("click", ()=>openTopic(t.id, true));
+    chips.appendChild(c);
+  });
+  b.appendChild(chips);
+}
+
+function openTopic(id, echo){
+  const t = TOPICS.find(x=>x.id===id); if(!t) return;
+  rec(["t", id, echo ? 1 : 0]);
+  const u = UI[lang];
+  if (echo) userMsg(tr(t.t));
+  const b = botMsg(`<p><b>${tr(t.t)}</b>. ${u.pick}</p>`);
+  const chips = el("div","chips");
+  t.qs.forEach((q,i)=>{
+    const c = el("button","chip", tr(q.q)); c.type="button";
+    c.addEventListener("click", ()=>answer(t, i));
+    chips.appendChild(c);
+  });
+  const back = el("button","chip ghost", "← " + u.menu); back.type="button";
+  back.addEventListener("click", ()=>showMenu(u.pick));
+  chips.appendChild(back);
+  b.appendChild(chips);
+  try { history.replaceState(null, "", "#" + id); } catch(e){} // replaceState: setting location.hash fires hashchange and re-opens the topic
+}
+
+function answer(t, i, noRec){
+  if (!noRec) rec(["a", t.id, i]);
+  const q = t.qs[i]; const u = UI[lang];
+  userMsg(tr(q.q));
+  const b = botMsg("");
+  const a = tr(q.a);
+  if (a === "__HELP__") { b.innerHTML = ""; b.appendChild(helpCard()); }
+  else b.innerHTML = `<p>${a}</p>`;
+  const fb = el("div","fb");
+  fb.innerHTML = `<span>${u.helped}</span>`;
+  const y = el("button","", u.yes); y.type="button";
+  const n = el("button","", u.no); n.type="button";
+  y.addEventListener("click", ()=>{ y.classList.add("on"); n.disabled=true; y.disabled=true; showAfter(t, true); });
+  n.addEventListener("click", ()=>{ n.classList.add("on"); y.disabled=true; n.disabled=true; showAfter(t, false); });
+  fb.append(y,n); b.appendChild(fb);
+}
+
+function showAfter(t, ok){
+  rec(["f", t.id, ok ? 1 : 0]);
+  const u = UI[lang];
+  const b = botMsg(ok ? `<p>${u.thanks}</p>` : "");
+  if(!ok) b.appendChild(helpCard());
+  const chips = el("div","chips");
+  const more = el("button","chip", u.more); more.type="button";
+  more.addEventListener("click", ()=>openTopic(t.id, false));
+  const menu = el("button","chip ghost", u.menu); menu.type="button";
+  menu.addEventListener("click", ()=>showMenu(u.pick));
+  const portal = el("a","chip primary", u.open); portal.href = H.portal; portal.target="_blank"; portal.rel="noopener";
+  chips.append(more, menu, portal); b.appendChild(chips);
+}
+
+/* Search: matches current-language question text plus English keywords and English question text */
+function norm(s){ return (s||"").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu," "); }
+function search(text){
+  const u = UI[lang];
+  const terms = norm(text).split(/\s+/).filter(w=>w.length>1);
+  if(!terms.length) return;
+  rec(["s", text]);
+  userMsg(text);
+  const hits = [];
+  TOPICS.forEach(t=>t.qs.forEach((q,i)=>{
+    const hay = norm(q.kw + " " + q.q[0] + " " + tr(q.q) + " " + tr(t.t) + " " + t.t[0]);
+    let score = 0; terms.forEach(w=>{ if(hay.includes(w)) score += (q.kw.toLowerCase().includes(w)?2:1); });
+    if(score>0) hits.push({t,i,score});
+  }));
+  hits.sort((a,b)=>b.score-a.score);
+  const top = hits.slice(0,6);
+  if(!top.length){ const b = botMsg(`<p>${u.noRes}</p>`); const chips=el("div","chips"); const m=el("button","chip",u.menu); m.type="button"; m.addEventListener("click",()=>showMenu(u.pick)); chips.appendChild(m); b.appendChild(chips); return; }
+  if(top.length===1){ answer(top[0].t, top[0].i, true); return; }
+  const b = botMsg(`<p>${u.found}</p>`);
+  const chips = el("div","chips");
+  top.forEach(h=>{ const c=el("button","chip", tr(h.t.qs[h.i].q)); c.type="button"; c.addEventListener("click",()=>answer(h.t,h.i)); chips.appendChild(c); });
+  b.appendChild(chips);
+}
+
+function renderTracker(){
+  const u = UI[lang];
+  tracker.innerHTML = "";
+  STEPS.forEach((s,i)=>{
+    const li = el("li", s.block ? "block" : "");
+    const btn = el("button"); btn.type="button";
+    btn.innerHTML = `<span class="n">${i+1}</span><span>${tr(s.t)}<span class="tag">${s.block?u.blocks:u.helpTopic}</span></span>`;
+    btn.addEventListener("click", ()=>{ openTopic(s.id, true); if (window.innerWidth<900) log.scrollIntoView({behavior:"smooth",block:"start"}); });
+    li.appendChild(btn); tracker.appendChild(li);
+  });
+}
+
+function renderChat(){
+  log.innerHTML = "";
+  replaying = true;
+  showMenu();
+  if (hist.length) replay();
+  else { const h = (location.hash||"").replace("#",""); if (h && TOPICS.some(t=>t.id===h)) openTopic(h, false); }
+  replaying = false;
+  renderHistory();
+}
+
+function chatTitle(h){
+  const T = id => TOPICS.find(x=>x.id===id);
+  const q = h.find(([k, a, b]) => k==="s" || (k==="a" && T(a) && T(a).qs[b]));
+  if (q) return q[0]==="s" ? q[1] : tr(T(q[1]).qs[q[2]].q);
+  const t = h.find(([k, a]) => k==="t" && T(a));
+  return t ? tr(T(t[1]).t) : UI[lang].newChat;
+}
+
+function renderHistory(){
+  const list = $("histList");
+  list.innerHTML = "";
+  if (!chats.length) { list.appendChild(el("li", "empty", UI[lang].noHist)); return; }
+  chats.forEach(c=>{
+    const li = el("li"), b = el("button"); b.type = "button";
+    if (c === cur) b.setAttribute("aria-current", "true");
+    const t = el("span", "t"); t.textContent = chatTitle(c.h);   // textContent: titles can be user-typed text
+    const d = el("span", "d"); d.textContent = new Date(c.ts).toLocaleString(tr(["en-IN","mr-IN","hi-IN"]), {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"});
+    b.append(t, d);
+    b.addEventListener("click", ()=>openChat(c));
+    const x = el("button", "del", '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>');
+    x.type = "button"; x.title = UI[lang].delChat; x.setAttribute("aria-label", UI[lang].delChat + ": " + t.textContent);
+    x.addEventListener("click", ()=>deleteChat(c));
+    li.append(b, x); list.appendChild(li);
+  });
+}
+
+function openChat(c){
+  cur = c; hist = c.h; saveChats();
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  renderChat();
+  if (window.innerWidth<900) log.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function deleteChat(c){
+  if (!confirm(UI[lang].delAsk)) return;
+  chats = chats.filter(x => x !== c);
+  if (c !== cur) { saveChats(); renderHistory(); return; }
+  cur = null; hist = []; saveChats();   // deleted the open chat: start a fresh one
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  renderChat();
+}
+
+function replay(){
+  const T = id => TOPICS.find(x=>x.id===id);
+  hist.forEach(([k, a, b])=>{
+    const t = T(a);
+    if (k==="m") showMenu(UI[lang].pick);
+    else if (k==="s") search(a);
+    else if (k==="t") openTopic(a, !!b);
+    else if (k==="a" && t && t.qs[b]) answer(t, b);
+    else if (k==="f" && t) {
+      // shortcut: marks the newest Yes/No row, wrong if the user answered an older one; record the answer's index to fix
+      const f = [...log.querySelectorAll(".fb")].pop();
+      if (f) { const bs = f.querySelectorAll("button"); bs.forEach(x=>x.disabled = true); bs[b ? 0 : 1].classList.add("on"); }
+      showAfter(t, !!b);
+    }
+  });
+}
+
+function applyLang(l){
+  lang = l; try{ localStorage.setItem("sfic-lang", l); }catch(e){}
+  document.documentElement.lang = l==="en"?"en":(l==="mr"?"mr":"hi");
+  const u = UI[l];
+  $("h-title").textContent = u.title;
+  $("steps-h").textContent = u.steps; $("steps-sum").textContent = u.steps; $("steps-p").textContent = u.stepsP;
+  $("q").placeholder = u.ph; $("searchBtn").setAttribute("aria-label", u.search); $("newChat").setAttribute("aria-label", u.newChat); $("newChat").title = u.newChat;
+  $("foot").textContent = u.foot;
+  $("hist-h").textContent = u.hist;
+  paintTheme();
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===l)));
+  renderTracker();
+  renderChat();
+}
+
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click", ()=>applyLang(b.dataset.lang)));
+$("newChat").addEventListener("click", ()=>{
+  cur = null; hist = []; saveChats();
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  renderChat(); $("q").focus();
+});
+// Theme: follows the device until the user picks one; the choice is remembered in this browser
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => { const t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : darkMQ.matches; };
+function paintTheme(){
+  const b = $("themeBtn"), d = isDark();
+  b.setAttribute("aria-pressed", String(d)); b.setAttribute("aria-label", UI[lang].dark); b.title = UI[lang].dark;
+  b.innerHTML = d ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+}
+$("themeBtn").addEventListener("click", ()=>{
+  const t = isDark() ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("sfic-theme", t); } catch(e){}
+  paintTheme();
+});
+if (darkMQ.addEventListener) darkMQ.addEventListener("change", paintTheme);
+$("searchForm").addEventListener("submit", e=>{ e.preventDefault(); const v=$("q").value.trim(); if(v){ search(v); $("q").value=""; } });
+log.addEventListener("click", e=>{
+  const c = e.target.closest(".copy"); if(!c) return;
+  const txt = c.dataset.copy; const u = UI[lang];
+  const done = ()=>{ c.textContent = u.copied; setTimeout(()=>c.textContent=u.copy, 1500); };
+  try { navigator.clipboard.writeText(txt).then(done, ()=>{ selectCode(c); }); } catch(err){ selectCode(c); }
+});
+function selectCode(btn){ const code = btn.parentElement.querySelector("code"); if(!code) return; const r=document.createRange(); r.selectNodeContents(code); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+window.addEventListener("hashchange", ()=>{ const h=(location.hash||"").replace("#",""); if (h && TOPICS.some(t=>t.id===h)) openTopic(h,false); });
+$("steps-sum").addEventListener("click", ()=>{ const a=document.querySelector("aside.steps"); const o=a.classList.toggle("open"); $("steps-sum").setAttribute("aria-expanded", String(o)); });
+applyLang(lang);
+</script>
+</body>
+</html>
